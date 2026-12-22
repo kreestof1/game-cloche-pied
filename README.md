@@ -25,7 +25,7 @@ Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono 
 | Couper / rétablir le son | N |
 | Pause (reprendre : Échap, menu : M) | Échap |
 
-Sur une corde : en l'air, tenir Espace près du nœud pour la saisir, un nouvel appui lâche avec l'élan.
+Sur une corde : en l'air, appuyer sur Espace près du nœud (il s'éclaire quand il est à portée) pour la saisir ; un nouvel appui lâche avec l'élan.
 
 ## Lancer le jeu
 

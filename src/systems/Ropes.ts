@@ -3,10 +3,11 @@ import type { LevelDef, RopeDef } from '../levels/types';
 import { OUT } from '../art/textures';
 import type { Player } from '../entities/Player';
 
-const GRAB_RADIUS = 48;          // distance main-nœud pour saisir
+const GRAB_RADIUS = 80;          // distance main-nœud pour saisir (généreux : la saisie doit rester facile)
+const GRAB_BUFFER_MS = 260;      // la touche de saut compte encore un instant après son relâchement (ou son appui trop précoce)
 const HANG_OFFSET = 30;          // le centre du joueur pend sous le nœud
 const RELEASE_BOOST = -330;      // petit coup de reins vers le haut au lâcher
-const COOLDOWN_MS = 450;         // pas de re-saisie immédiate
+const COOLDOWN_MS = 300;         // pas de re-saisie immédiate
 
 interface Rope { def: RopeDef; knot: Phaser.GameObjects.Image; line: Phaser.GameObjects.Graphics; x: number; y: number; vx: number; vy: number }
 
@@ -18,6 +19,8 @@ export class Ropes {
   private ropes: Rope[] = [];
   private current: Rope | null = null;
   private blockedUntil = 0;
+  private lastJumpMs = -1e9;   // dernier instant où la touche de saut était pressée ou maintenue
+  private needRelease = false;   // après un lâcher : la touche maintenue ne re-saisit pas, il faut la relâcher puis ré-appuyer
 
   constructor(scene: Phaser.Scene, level: LevelDef) {
     for (const d of level.ropes ?? []) {
@@ -61,9 +64,16 @@ export class Ropes {
       player.setFlipX(r.vx < 0);
       return true;
     }
-    if ((jumpPressed || jumpHeld) && ms >= this.blockedUntil && !body.blocked.down) {
-      const hx = player.x, hy = player.y - 12;
-      const r = this.ropes.find(q => Phaser.Math.Distance.Between(q.x, q.y, hx, hy) < GRAB_RADIUS);
+    if (!jumpHeld) this.needRelease = false;
+    if (jumpPressed || jumpHeld) this.lastJumpMs = ms;
+    const airborne = !body.blocked.down, ready = ms >= this.blockedUntil;
+    const hx = player.x, hy = player.y - 16;   // les mains, un peu au-dessus du centre
+    const near = (q: Rope) => Phaser.Math.Distance.Between(q.x, q.y, hx, hy) < GRAB_RADIUS;
+    for (const q of this.ropes) q.knot.setTint(airborne && ready && near(q) ? 0xfff2a0 : 0xffffff);   // nœud saisissable : il s'éclaire
+    const wantsGrab = jumpPressed || (!this.needRelease && ms - this.lastJumpMs < GRAB_BUFFER_MS);
+    if (wantsGrab && ready && airborne) {
+      const r = this.ropes.filter(near).sort((a, b) =>
+        Phaser.Math.Distance.Between(a.x, a.y, hx, hy) - Phaser.Math.Distance.Between(b.x, b.y, hx, hy))[0];
       if (r) { this.current = r; player.setHanging(true); body.reset(r.x, r.y + HANG_OFFSET); return true; }
     }
     return false;
@@ -73,6 +83,7 @@ export class Ropes {
   release(player: Player, vx = 0, vy = 0, ms = 0) {
     if (!this.current) return;
     this.current = null;
+    this.needRelease = true;
     this.blockedUntil = ms + COOLDOWN_MS;
     player.setHanging(false);
     player.setVelocity(vx, vy);
