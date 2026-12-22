@@ -14,3 +14,20 @@ export function saveBestTime(levelId: string, ms: number): boolean {
   }
   return false;
 }
+
+const splitKey = (levelId: string) => `cathedral-run:bestzone:${levelId}`;
+
+export function getBestZoneTime(levelId: string): number | null {
+  const v = localStorage.getItem(splitKey(levelId));
+  return v ? Number(v) : null;
+}
+
+/** Enregistre le temps d'une zone s'il bat le meilleur temps de zone. Retourne true si c'est le cas. */
+export function saveBestZoneTime(levelId: string, ms: number): boolean {
+  const best = getBestZoneTime(levelId);
+  if (best === null || ms < best) {
+    localStorage.setItem(splitKey(levelId), String(Math.round(ms)));
+    return true;
+  }
+  return false;
+}

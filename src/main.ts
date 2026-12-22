@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { MenuScene } from './scenes/MenuScene';
+import { ResultsScene } from './scenes/ResultsScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -11,7 +12,7 @@ const game = new Phaser.Game({
   backgroundColor: '#7ec8e3',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, debug: false } },
-  scene: [BootScene, MenuScene, GameScene],
+  scene: [BootScene, MenuScene, GameScene, ResultsScene],
 });
 
 // Debug : accès à l'instance depuis la console (ex. __game.scene.getScene('Game'))

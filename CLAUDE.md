@@ -15,11 +15,11 @@ Jeu de plateforme 2D en **style cartoon** se déroulant dans/sur une **cathédra
 
 ## Structure
 - `src/main.ts` — configuration Phaser et liste des scènes
-- `src/scenes/` — scènes (Boot, Menu = écran d'accueil avec le titre, Game, avec l'écran de pause sur Échap ; plus tard Résultats…). En dev, `?zone=N` saute le menu
+- `src/scenes/` — scènes (Boot, Menu = écran d'accueil avec le titre, Game, avec l'écran de pause sur Échap, Results = temps par zone vs meilleurs temps de zone + total/record). En dev, `?zone=N` saute le menu
 - `src/entities/` — joueur (`Player.ts`, constantes de « feel » dans `PLAYER`), ennemis, pièges
 - `src/levels/` — `types.ts` (formats), `zone1.ts` … `zone6.ts` : plateformes, checkpoints, pièges et décor, en données ; `index.ts` = ordre des zones
 - `src/art/textures.ts` — toutes les textures cartoon, dessinées par code (pas d'images)
-- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `RunTimer` (chrono), `BestTime` (record en localStorage)
+- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `RunTimer` (chrono), `BestTime` (record du parcours et meilleurs temps par zone en localStorage)
 - `public/assets/` — sprites, tuiles, audio
 - `docs/` — game design (`docs/GDD.md`)
 

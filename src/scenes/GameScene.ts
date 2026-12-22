@@ -9,7 +9,8 @@ import { Ropes } from '../systems/Ropes';
 import { Phases } from '../systems/Phases';
 import { Checkpoints } from '../systems/Checkpoints';
 import { RunTimer, formatTime } from '../systems/RunTimer';
-import { getBestTime, saveBestTime } from '../systems/BestTime';
+import { getBestTime } from '../systems/BestTime';
+import type { ResultsData } from './ResultsScene';
 
 const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
 const FALL_MARGIN = 180;   // chute mortelle sous le bas du niveau
@@ -264,22 +265,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.timer.stop();
-    const isRecord = !this.practice && saveBestTime(RUN_ID, total);
-    const best = getBestTime(RUN_ID);
-    const lines = splits.map((s, i) => `${levels[levels.length - splits.length + i].name}   ${formatTime(s - (splits[i - 1] ?? 0))}`);
-    const h = 360 + lines.length * 30;
-    const top = 360 - h / 2;
-    const txt = (y: number, s: string, size: number, color = '#fff') =>
-      this.add.text(640, top + y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
-    this.add.container(0, 0, [
-      this.add.rectangle(640, 360, 740, h, 0x2a1f4d, 0.94).setStrokeStyle(6, 0xffcc33),
-      txt(46, 'Arrivée !', 44, '#ffcc33'),
-      txt(120, formatTime(total), 64),
-      ...lines.map((l, i) => txt(180 + i * 30, l, 20, '#d9d2f0')),
-      txt(200 + lines.length * 30, this.practice ? 'Entraînement : pas de record' : isRecord ? '★ Nouveau record ! ★' : `Record ${formatTime(best!)}`,
-        26, isRecord ? '#7dff9a' : '#ccc'),
-      txt(h - 36, `Chutes : ${this.deaths}   ·   Entrée / R pour rejouer`, 20, '#ccc'),
-    ]).setScrollFactor(0).setDepth(20);
+    this.transitioning = true;
+    const data: ResultsData = { splits, firstLevel: levels.length - splits.length, deaths: this.deaths, practice: this.practice };
+    const t = this.add.text(640, 330, 'Arrivée !', {
+      fontFamily: FONT, fontSize: '64px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 12,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+    this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: 'Back.out' });
+    this.time.delayedCall(900, () => this.cameras.main.fadeOut(400, 0, 0, 0));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Results', data));
   }
 }
 
