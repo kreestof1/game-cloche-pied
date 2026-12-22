@@ -7,6 +7,8 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     generateTextures(this);
-    this.scene.start('Game');
+    // En dev, ?zone=N saute le menu et lance directement la zone
+    const direct = import.meta.env.DEV && new URLSearchParams(location.search).has('zone');
+    this.scene.start(direct ? 'Game' : 'Menu');
   }
 }
