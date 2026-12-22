@@ -27,6 +27,8 @@ export class GameScene extends Phaser.Scene {
   private splits: number[] = [];
   private practice = false;       // zone lancée directement (?zone=N en dev) : pas de record
   private transitioning = false;
+  private paused = false;
+  private pauseUi: Phaser.GameObjects.GameObject[] = [];
   private scenery!: Scenery;
   private player!: Player;
   private timer = new RunTimer();
@@ -60,6 +62,8 @@ export class GameScene extends Phaser.Scene {
     if (this.startMs > 0) this.timer.start();   // la course continue : le chrono tourne dès l'arrivée
     this.simMs = 0;
     this.transitioning = false;
+    this.paused = false;
+    this.pauseUi = [];
     this.movers = [];
     const indoor = !!L.theme && L.theme !== 'outdoor';
     const capColor = L.theme === 'nave' ? 0xc8404f : L.theme === 'vitrail' ? 0x3b6fd0 : L.theme === 'organ' ? 0xc98b3a : L.theme === 'attic' ? 0x6a4a2e : L.theme === 'tower' ? 0xb9a883 : 0x6fc46c; // tapis rouge / bleu / laiton / herbe
@@ -118,7 +122,14 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.fadeIn(500, 0, 0, 0);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER') as Record<string, Phaser.Input.Keyboard.Key>;
+    // Échap par événement (et non en sondant l'état) : un appui très bref n'est jamais perdu
+    const onEsc = () => {
+      if (this.transitioning || this.timer.state === 'finished') return;
+      this.setPaused(!this.paused);
+    };
+    kb.on('keydown-ESC', onEsc);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.off('keydown-ESC', onEsc));
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER,ESC,M') as Record<string, Phaser.Input.Keyboard.Key>;
 
     const style = { fontFamily: FONT, fontSize: '40px', color: '#fff', stroke: '#2a1f4d', strokeThickness: 8 };
     const small = { ...style, fontSize: '22px', strokeThickness: 5 };
@@ -128,7 +139,7 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
-    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer',
+    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause',
       { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
@@ -136,6 +147,11 @@ export class GameScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     const k = this.keys;
+    if (this.paused) {
+      if (Phaser.Input.Keyboard.JustDown(k.R)) { this.setPaused(false); this.scene.restart({}); }
+      else if (Phaser.Input.Keyboard.JustDown(k.M)) { this.setPaused(false); this.scene.start('Menu'); }
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(k.R)) { this.scene.restart({}); return; }
     if (this.transitioning) return;
 
@@ -194,6 +210,27 @@ export class GameScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '30px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 7,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(15);
     this.tweens.add({ targets: t, alpha: 0, y: 120, delay: 1200, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  /** Pause : fige physique, tweens et timers (le chrono ne tourne plus car update() est court-circuité). */
+  private setPaused(on: boolean) {
+    this.paused = on;
+    if (on) this.physics.pause(); else this.physics.resume();
+    this.tweens.timeScale = on ? 0 : 1;
+    this.time.paused = on;
+    for (const o of this.pauseUi) o.destroy();
+    this.pauseUi = [];
+    if (!on) return;
+    const st = (size: number, color = '#fff') => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#2a1f4d', strokeThickness: Math.round(size / 5) });
+    const add = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.pauseUi.push(o); return o; };
+    add(this.add.rectangle(0, 0, 1280, 720, 0x140f2b, 0.72).setOrigin(0).setScrollFactor(0).setDepth(50));
+    const t = (y: number, txt: string, size: number, color?: string) =>
+      add(this.add.text(640, y, txt, st(size, color)).setOrigin(0.5).setScrollFactor(0).setDepth(51));
+    t(220, 'Pause', 110, '#ffd23f');
+    t(340, `Chrono : ${formatTime(this.timer.elapsedMs)}`, 40);
+    t(440, 'Échap : reprendre', 34);
+    t(495, 'R : recommencer la course', 34);
+    t(550, 'M : menu principal', 34);
   }
 
   /** Titre de zone au début du niveau. */

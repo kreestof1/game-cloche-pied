@@ -22,6 +22,7 @@ Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono 
 | Bouger | ←/→ ou Q/D |
 | Sauter | Espace, ↑ ou Z |
 | Recommencer le parcours | R |
+| Pause (reprendre : Échap, menu : M) | Échap |
 
 Sur une corde : en l'air, tenir Espace près du nœud pour la saisir, un nouvel appui lâche avec l'élan.
 
