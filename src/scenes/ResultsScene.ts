@@ -98,7 +98,7 @@ export class ResultsScene extends Phaser.Scene {
       leaving = true;
       sfx('select');
       this.cameras.main.fadeOut(250, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, {}));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, key === 'Game' ? { levelIndex: data.firstLevel, practice: data.practice } : {}));
     };
     const kb = this.input.keyboard!;
     this.time.delayedCall(600, () => {   // évite de sauter l'écran avec un appui encore en cours

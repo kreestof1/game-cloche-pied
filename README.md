@@ -13,6 +13,8 @@ Six zones enchaînées avec un chrono continu. Le record porte sur le parcours c
 5. **La Charpente** : cordes à saisir, balançoires, poutres qui cèdent.
 6. **Le Clocher** : ascension verticale, cloches oscillantes, bourrasques.
 
+Depuis le menu, « Choisir une zone » permet de s'entraîner sur une zone (sans record) ; la zone 1 lance la course complète.
+
 Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono continue.
 
 ## Contrôles

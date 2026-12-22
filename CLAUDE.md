@@ -15,7 +15,7 @@ Jeu de plateforme 2D en **style cartoon** se déroulant dans/sur une **cathédra
 
 ## Structure
 - `src/main.ts` — configuration Phaser et liste des scènes
-- `src/scenes/` — scènes (Boot, Menu = écran d'accueil avec le titre, Game, avec l'écran de pause sur Échap, Results = temps par zone vs meilleurs temps de zone + total/record). En dev, `?zone=N` saute le menu
+- `src/scenes/` — scènes (Boot, Menu = écran d'accueil avec le titre, « Jouer » (course complète) et sélecteur de zone (entraînement), Game, avec l'écran de pause sur Échap, Results = temps par zone vs meilleurs temps de zone + total/record). En dev, `?zone=N` saute le menu
 - `src/entities/` — joueur (`Player.ts`, constantes de « feel » dans `PLAYER`), ennemis, pièges
 - `src/levels/` — `types.ts` (formats), `zone1.ts` … `zone6.ts` : plateformes, checkpoints, pièges et décor, en données ; `index.ts` = ordre des zones
 - `src/art/textures.ts` — toutes les textures cartoon, dessinées par code (pas d'images)

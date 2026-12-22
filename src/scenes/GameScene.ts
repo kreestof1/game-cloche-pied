@@ -18,7 +18,7 @@ const FALL_MARGIN = 180;   // chute mortelle sous le bas du niveau
 const RUN_ID = 'run'; // le record porte sur le parcours complet
 
 /** État transmis d'une zone à la suivante : le chrono ne s'arrête qu'à la toute fin. */
-interface RunData { levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean }
+interface RunData { levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number }
 
 const FONT = 'Arial Black, Arial';
 
@@ -29,6 +29,7 @@ export class GameScene extends Phaser.Scene {
   private splits: number[] = [];
   private practice = false;       // zone lancée directement (?zone=N en dev) : pas de record
   private transitioning = false;
+  private firstLevel = 0;   // zone de départ de cette course (R recommence là, pas forcément à la zone 1)
   private paused = false;
   private wasGrounded = false;
   private lastVy = 0;
@@ -57,6 +58,7 @@ export class GameScene extends Phaser.Scene {
     this.deaths = data.deaths ?? 0;
     this.splits = data.splits ?? [];
     this.practice = data.practice ?? this.levelIndex > 0;
+    this.firstLevel = data.firstLevel ?? this.levelIndex;
   }
 
   create() {
@@ -153,15 +155,15 @@ export class GameScene extends Phaser.Scene {
   update(_t: number, dt: number) {
     const k = this.keys;
     if (this.paused) {
-      if (Phaser.Input.Keyboard.JustDown(k.R)) { this.setPaused(false); this.scene.restart({}); }
+      if (Phaser.Input.Keyboard.JustDown(k.R)) { this.setPaused(false); this.restartRun(); }
       else if (Phaser.Input.Keyboard.JustDown(k.M)) { this.setPaused(false); this.scene.start('Menu'); }
       return;
     }
-    if (Phaser.Input.Keyboard.JustDown(k.R)) { this.scene.restart({}); return; }
+    if (Phaser.Input.Keyboard.JustDown(k.R)) { this.restartRun(); return; }
     if (this.transitioning) return;
 
     if (this.timer.state === 'finished') {
-      if (Phaser.Input.Keyboard.JustDown(k.ENTER) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.scene.restart({});
+      if (Phaser.Input.Keyboard.JustDown(k.ENTER) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.restartRun();
       return;
     }
 
@@ -197,6 +199,10 @@ export class GameScene extends Phaser.Scene {
 
     // chute mortelle : sous le bas du niveau, ou trop loin sous le dernier checkpoint (tours hautes)
     if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(this.player.body as Phaser.Physics.Arcade.Body)) this.die();
+  }
+
+  private restartRun() {
+    this.scene.restart({ levelIndex: this.firstLevel, practice: this.practice, firstLevel: this.firstLevel });
   }
 
   /** Mort : retour instantané au dernier checkpoint, le chrono continue de tourner. */
@@ -278,7 +284,7 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: 'Back.out' });
       this.time.delayedCall(1100, () => this.cameras.main.fadeOut(500, 0, 0, 0));
       this.cameras.main.once('camerafadeoutcomplete', () =>
-        this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice }));
+        this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice, firstLevel: this.firstLevel }));
       return;
     }
 

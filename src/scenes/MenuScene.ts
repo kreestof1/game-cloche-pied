@@ -1,20 +1,39 @@
 import Phaser from 'phaser';
+import { levels } from '../levels';
 import { music, sfx } from '../systems/Audio';
-import { getBestTime } from '../systems/BestTime';
+import { getBestTime, getBestZoneTime } from '../systems/BestTime';
 import { formatTime } from '../systems/RunTimer';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
+const W = 1280;
 
-/** Menu d'accueil : titre, record, lancement de la course. */
+type Mode = 'main' | 'zones';
+const MAIN_ITEMS = ['Jouer', 'Choisir une zone'];
+
+/** Menu d'accueil : titre, record, lancement de la course complète ou d'une zone au choix (entraînement). */
 export class MenuScene extends Phaser.Scene {
   private starting = false;
+  private mode: Mode = 'main';
+  private sel = 0;
+  private title!: Phaser.GameObjects.Text;
+  private bell!: Phaser.GameObjects.Image;
+  private subtitle!: Phaser.GameObjects.Text;
+  private hint!: Phaser.GameObjects.Text;
+  private dyn: Phaser.GameObjects.GameObject[] = [];
 
   constructor() { super('Menu'); }
 
+  private st(size: number, color = '#ffffff') {
+    return { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#2a1f4d', strokeThickness: Math.round(size / 5) };
+  }
+
   create() {
     this.starting = false;
+    this.mode = 'main';
+    this.sel = 0;
+    this.dyn = [];
     music.play('menu');
-    const W = 1280;
+
     this.add.image(0, 0, 'sky').setOrigin(0).setDisplaySize(W, 720);
     this.add.image(0, 330, 'hillsFar').setOrigin(0, 0).setDisplaySize(W, 260);
     this.add.image(0, 400, 'town').setOrigin(0, 0).setDisplaySize(W, 200);
@@ -23,51 +42,110 @@ export class MenuScene extends Phaser.Scene {
     this.add.image(W - 160, 650, 'facade').setOrigin(0.5, 1).setScale(0.36);
 
     // Cloche qui se balance derrière le titre
-    const bell = this.add.image(W / 2, 40, 'bellSwing').setOrigin(0.5, 0).setScale(1.4).setAngle(-6);
-    this.tweens.add({ targets: bell, angle: 6, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.bell = this.add.image(W / 2, 40, 'bellSwing').setOrigin(0.5, 0).setScale(1.4).setAngle(-6);
+    this.tweens.add({ targets: this.bell, angle: 6, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const title = this.add.text(W / 2, 270, 'Cloche-Pied', {
+    this.title = this.add.text(W / 2, 270, 'Cloche-Pied', {
       fontFamily: FONT, fontSize: '128px', fontStyle: '900', color: '#ffd23f',
       stroke: '#2a1f4d', strokeThickness: 16,
     }).setOrigin(0.5).setShadow(0, 8, '#2a1f4d', 0, true, true);
-    this.tweens.add({ targets: title, scale: 1.03, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.title, scale: 1.03, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    this.add.text(W / 2, 372, 'Grimpe la cathédrale le plus vite possible', {
-      fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffffff',
-      stroke: '#2a1f4d', strokeThickness: 6,
-    }).setOrigin(0.5);
+    this.subtitle = this.add.text(W / 2, 372, 'Grimpe la cathédrale le plus vite possible', this.st(30));
+    this.subtitle.setOrigin(0.5);
 
     const hero = this.add.image(W / 2 - 330, 650, 'player').setOrigin(0.5, 1).setScale(2);
     this.tweens.add({ targets: hero, y: 610, duration: 450, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
 
-    const play = this.add.text(W / 2, 480, 'Appuie sur Entrée ou Espace pour jouer', {
-      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffffff',
-      stroke: '#2a1f4d', strokeThickness: 7,
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    this.tweens.add({ targets: play, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
-    play.on('pointerdown', () => this.start());
-
-    const best = getBestTime('run');
-    this.add.text(W / 2, 548, best !== null ? `Record : ${formatTime(best)}` : 'Aucun record pour l’instant', {
-      fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffd23f',
-      stroke: '#2a1f4d', strokeThickness: 6,
-    }).setOrigin(0.5);
-
-    this.add.text(W / 2, 690, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · N : son', {
-      fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff',
-      stroke: '#2a1f4d', strokeThickness: 5,
-    }).setOrigin(0.5);
+    this.hint = this.add.text(W / 2, 690, '', this.st(20)).setOrigin(0.5);
 
     const kb = this.input.keyboard!;
-    kb.once('keydown-ENTER', () => this.start());
-    kb.once('keydown-SPACE', () => this.start());
+    const on = (ev: string, fn: () => void) => kb.on(`keydown-${ev}`, fn);
+    for (const k of ['UP', 'W', 'Z']) on(k, () => this.move(-1));
+    for (const k of ['DOWN', 'S']) on(k, () => this.move(1));
+    on('ENTER', () => this.confirm());
+    on('SPACE', () => this.confirm());
+    on('ESC', () => { if (this.mode === 'zones') this.setMode('main'); });
+    on('BACKSPACE', () => { if (this.mode === 'zones') this.setMode('main'); });
+
+    this.setMode('main');
   }
 
-  private start() {
+  private count() { return this.mode === 'main' ? MAIN_ITEMS.length : levels.length; }
+
+  private move(d: number) {
     if (this.starting) return;
+    const n = this.count();
+    this.sel = (this.sel + d + n) % n;
+    sfx('pause');
+    this.render();
+  }
+
+  private setMode(m: Mode) {
+    this.mode = m;
+    this.sel = 0;
+    const zones = m === 'zones';
+    this.tweens.add({ targets: this.title, y: zones ? 78 : 270, duration: 220, ease: 'Quad.easeOut' });
+    this.title.setFontSize(zones ? 72 : 128).setStroke('#2a1f4d', zones ? 10 : 16);
+    this.bell.setVisible(!zones);
+    this.subtitle.setVisible(!zones);
+    this.hint.setText(zones
+      ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
+      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · N : son');
+    this.render();
+  }
+
+  private render() {
+    for (const o of this.dyn) o.destroy();
+    this.dyn = [];
+    const add = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.dyn.push(o); return o; };
+
+    if (this.mode === 'main') {
+      MAIN_ITEMS.forEach((label, i) => {
+        const y = 462 + i * 60, on = i === this.sel;
+        const t = add(this.add.text(W / 2, y, (on ? '▶ ' : '') + label + (on ? ' ◀' : ''), this.st(on ? 40 : 34, on ? '#ffd23f' : '#ffffff'))
+          .setOrigin(0.5).setInteractive({ useHandCursor: true }));
+        t.on('pointerover', () => { if (this.sel !== i) { this.sel = i; sfx('pause'); this.render(); } });
+        t.on('pointerdown', () => { this.sel = i; this.confirm(); });
+      });
+      const best = getBestTime('run');
+      add(this.add.text(W / 2, 592, best !== null ? `Record : ${formatTime(best)}` : 'Aucun record pour l’instant', this.st(26, '#ffd23f')).setOrigin(0.5));
+      return;
+    }
+
+    // Sélecteur de zone
+    const top = 150, rowH = 66, panelH = levels.length * rowH + 44;
+    add(this.add.rectangle(W / 2, top + panelH / 2 - 6, 820, panelH, 0x2a1f4d, 0.92).setStrokeStyle(6, 0xffd23f));
+    levels.forEach((lvl, i) => {
+      const y = top + 54 + i * rowH, on = i === this.sel;
+      const bestZone = getBestZoneTime(lvl.id);
+      if (on) add(this.add.rectangle(W / 2, y, 780, rowH - 8, 0xffd23f, 0.2).setStrokeStyle(3, 0xffd23f));
+      const hit = add(this.add.rectangle(W / 2, y, 780, rowH - 6, 0xffffff, 0.001).setInteractive({ useHandCursor: true }));
+      hit.on('pointerover', () => { if (this.sel !== i) { this.sel = i; sfx('pause'); this.render(); } });
+      hit.on('pointerdown', () => { this.sel = i; this.confirm(); });
+      add(this.add.text(W / 2 - 360, y, `${i + 1}`, this.st(34, on ? '#ffd23f' : '#a99fd6')).setOrigin(0.5));
+      add(this.add.text(W / 2 - 310, y - 8, lvl.name, this.st(on ? 32 : 28, on ? '#ffd23f' : '#ffffff')).setOrigin(0, 0.5));
+      add(this.add.text(W / 2 - 310, y + 19, i === 0 ? 'Course complète · record' : 'Entraînement · pas de record', this.st(14, '#a99fd6')).setOrigin(0, 0.5));
+      add(this.add.text(W / 2 + 370, y, bestZone !== null ? formatTime(bestZone) : '--:--.---', this.st(26, bestZone !== null ? '#d9d2f0' : '#6f679a')).setOrigin(1, 0.5));
+    });
+    add(this.add.text(W / 2 + 370, top + 14, 'Meilleur', this.st(16, '#a99fd6')).setOrigin(1, 0.5));
+  }
+
+  private confirm() {
+    if (this.starting) return;
+    if (this.mode === 'main') {
+      if (this.sel === 0) this.start(0);
+      else { sfx('select'); this.setMode('zones'); }
+    } else {
+      this.start(this.sel);
+    }
+  }
+
+  /** Zone 1 = course complète (record) ; les autres = entraînement. */
+  private start(levelIndex: number) {
     this.starting = true;
     sfx('select');
     this.cameras.main.fadeOut(250, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game', {}));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game', { levelIndex, practice: levelIndex > 0 }));
   }
 }
