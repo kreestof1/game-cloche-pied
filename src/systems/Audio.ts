@@ -16,6 +16,26 @@ let noiseBuf: AudioBuffer;
 let muted = localStorage.getItem(MUTE_KEY) === '1';
 let ducked = false;
 
+const VOL_KEY = 'cloche-pied:volumes';
+const BASE_SFX = 0.5, BASE_MUSIC = 0.2;
+const volumes: { music: number; sfx: number } = { music: 1, sfx: 1 };
+try {
+  const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? 'null');
+  if (v && typeof v.music === 'number' && typeof v.sfx === 'number') { volumes.music = v.music; volumes.sfx = v.sfx; }
+} catch { /* réglages illisibles : valeurs par défaut */ }
+
+const musicTarget = () => BASE_MUSIC * volumes.music * (ducked ? 0.3 : 1);
+
+/** Volumes de la musique et des effets, entre 0 et 1 (mémorisés). */
+export function getVolume(kind: 'music' | 'sfx') { return volumes[kind]; }
+export function setVolume(kind: 'music' | 'sfx', v: number) {
+  volumes[kind] = Math.max(0, Math.min(1, Math.round(v * 10) / 10));
+  localStorage.setItem(VOL_KEY, JSON.stringify(volumes));
+  if (!ctx) return;
+  if (kind === 'music') musicBus.gain.setTargetAtTime(musicTarget(), ctx.currentTime, 0.03);
+  else sfxBus.gain.setTargetAtTime(BASE_SFX * volumes.sfx, ctx.currentTime, 0.03);
+}
+
 function ensure(): AudioContext | null {
   if (ctx) return ctx;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -24,8 +44,8 @@ function ensure(): AudioContext | null {
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
   master.connect(ctx.destination);
-  sfxBus = ctx.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(master);
-  musicBus = ctx.createGain(); musicBus.gain.value = 0.2; musicBus.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = BASE_SFX * volumes.sfx; sfxBus.connect(master);
+  musicBus = ctx.createGain(); musicBus.gain.value = musicTarget(); musicBus.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -220,7 +240,7 @@ class Music {
   /** Atténue la musique (pause). */
   duck(on: boolean) {
     ducked = on;
-    if (ctx) musicBus.gain.setTargetAtTime(on ? 0.06 : 0.2, ctx.currentTime, 0.08);
+    if (ctx) musicBus.gain.setTargetAtTime(musicTarget(), ctx.currentTime, 0.08);
   }
 
   private schedule() {
