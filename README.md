@@ -22,6 +22,7 @@ Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono 
 | Bouger | ←/→ ou Q/D |
 | Sauter | Espace, ↑ ou Z |
 | Recommencer le parcours | R |
+| Couper / rétablir le son | N |
 | Pause (reprendre : Échap, menu : M) | Échap |
 
 Sur une corde : en l'air, tenir Espace près du nœud pour la saisir, un nouvel appui lâche avec l'élan.
@@ -47,6 +48,6 @@ Autres commandes :
 
 ## Technique
 
-TypeScript, Phaser 3 (Arcade Physics) et Vite. Il n'y a aucune image : toutes les textures sont dessinées par code (`src/art/textures.ts`). Les niveaux sont décrits en données dans `src/levels/`.
+TypeScript, Phaser 3 (Arcade Physics) et Vite. Il n'y a aucune image : toutes les textures sont dessinées par code (`src/art/textures.ts`) et le son est synthétisé (`src/systems/Audio.ts`). Les niveaux sont décrits en données dans `src/levels/`.
 
 Pour le détail de l'architecture et des conventions, voir [CLAUDE.md](CLAUDE.md). Le game design est dans [docs/GDD.md](docs/GDD.md).

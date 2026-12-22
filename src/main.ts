@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { installAudio } from './systems/Audio';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultsScene } from './scenes/ResultsScene';
+
+installAudio();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

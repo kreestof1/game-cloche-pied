@@ -9,6 +9,7 @@ import { Ropes } from '../systems/Ropes';
 import { Phases } from '../systems/Phases';
 import { Checkpoints } from '../systems/Checkpoints';
 import { RunTimer, formatTime } from '../systems/RunTimer';
+import { music, sfx } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import type { ResultsData } from './ResultsScene';
 
@@ -29,6 +30,8 @@ export class GameScene extends Phaser.Scene {
   private practice = false;       // zone lancée directement (?zone=N en dev) : pas de record
   private transitioning = false;
   private paused = false;
+  private wasGrounded = false;
+  private lastVy = 0;
   private pauseUi: Phaser.GameObjects.GameObject[] = [];
   private scenery!: Scenery;
   private player!: Player;
@@ -59,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     const L = this.level = levels[this.levelIndex];
     this.timer.reset();
+    music.play(L.theme ?? 'outdoor');
     this.timer.elapsedMs = this.startMs;
     if (this.startMs > 0) this.timer.start();   // la course continue : le chrono tourne dès l'arrivée
     this.simMs = 0;
@@ -116,7 +120,7 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.movers) this.physics.add.collider(this.player, m.image);
     this.ropes = new Ropes(this, L);
     this.hazards = new Hazards(this, L);
-    this.checkpoints = new Checkpoints(this, L, () => this.toast('Checkpoint !'));
+    this.checkpoints = new Checkpoints(this, L, () => { sfx('checkpoint'); this.toast('Checkpoint !'); });
     this.physics.add.overlap(this.player, goal, () => this.finish());
 
     this.cameras.main.setBounds(0, 0, L.width, H).startFollow(this.player, true, 0.12, 0.12);
@@ -140,7 +144,7 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
-    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause',
+    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · N : son',
       { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
@@ -178,7 +182,15 @@ export class GameScene extends Phaser.Scene {
     this.phases.update(this.simMs);
     this.hazards.update(this.simMs);
     // suspendu à une corde : le joueur suit le nœud, sinon contrôles normaux
-    if (!this.ropes.update(this.simMs, this.player, input.jumpPressed, input.jumpHeld)) this.player.updateControls(dt, input);
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const wasGrounded = this.wasGrounded, fallV = this.lastVy, wasRoped = this.ropes.attached;
+    if (!this.ropes.update(this.simMs, this.player, input.jumpPressed, input.jumpHeld)) {
+      if (this.player.updateControls(dt, input)) sfx('jump');
+    }
+    if (this.ropes.attached !== wasRoped) sfx(this.ropes.attached ? 'grab' : 'release');
+    const grounded = body.blocked.down;
+    if (grounded && !wasGrounded && fallV > 260) sfx('land', Math.min(1, fallV / 800));
+    this.wasGrounded = grounded; this.lastVy = body.velocity.y;
     this.hazards.apply(this.player.body as Phaser.Physics.Arcade.Body, step);
     this.checkpoints.update(this.player.x, this.player.y);
     this.hud.setText(formatTime(this.timer.elapsedMs) + (this.deaths ? `  ☠${this.deaths}` : ''));
@@ -190,6 +202,8 @@ export class GameScene extends Phaser.Scene {
   /** Mort : retour instantané au dernier checkpoint, le chrono continue de tourner. */
   private die() {
     this.deaths++;
+    sfx('death');
+    this.time.delayedCall(180, () => sfx('respawn'));
     const { x, y } = this.player;
     const cam = this.cameras.main;
     cam.shake(150, 0.008);
@@ -216,6 +230,8 @@ export class GameScene extends Phaser.Scene {
   /** Pause : fige physique, tweens et timers (le chrono ne tourne plus car update() est court-circuité). */
   private setPaused(on: boolean) {
     this.paused = on;
+    sfx(on ? 'pause' : 'resume');
+    music.duck(on);
     if (on) this.physics.pause(); else this.physics.resume();
     this.tweens.timeScale = on ? 0 : 1;
     this.time.paused = on;
@@ -232,6 +248,7 @@ export class GameScene extends Phaser.Scene {
     t(440, 'Échap : reprendre', 34);
     t(495, 'R : recommencer la course', 34);
     t(550, 'M : menu principal', 34);
+    t(605, 'N : couper / rétablir le son', 26, '#d9d2f0');
   }
 
   /** Titre de zone au début du niveau. */
@@ -253,6 +270,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.levelIndex < levels.length - 1) {              // zone suivante : le chrono continue
       this.transitioning = true;
+      sfx('zoneClear');
       (this.player.body as Phaser.Physics.Arcade.Body).enable = false;
       const t = this.add.text(640, 330, `${this.level.name} franchi !\n${formatTime(total)}`, {
         fontFamily: FONT, fontSize: '48px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 10, align: 'center',
@@ -266,6 +284,7 @@ export class GameScene extends Phaser.Scene {
 
     this.timer.stop();
     this.transitioning = true;
+    sfx('finish');
     const data: ResultsData = { splits, firstLevel: levels.length - splits.length, deaths: this.deaths, practice: this.practice };
     const t = this.add.text(640, 330, 'Arrivée !', {
       fontFamily: FONT, fontSize: '64px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 12,

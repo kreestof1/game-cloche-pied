@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music, sfx } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import { formatTime } from '../systems/RunTimer';
 
@@ -12,6 +13,7 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     this.starting = false;
+    music.play('menu');
     const W = 1280;
     this.add.image(0, 0, 'sky').setOrigin(0).setDisplaySize(W, 720);
     this.add.image(0, 330, 'hillsFar').setOrigin(0, 0).setDisplaySize(W, 260);
@@ -51,7 +53,7 @@ export class MenuScene extends Phaser.Scene {
       stroke: '#2a1f4d', strokeThickness: 6,
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 690, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer', {
+    this.add.text(W / 2, 690, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · N : son', {
       fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff',
       stroke: '#2a1f4d', strokeThickness: 5,
     }).setOrigin(0.5);
@@ -64,6 +66,7 @@ export class MenuScene extends Phaser.Scene {
   private start() {
     if (this.starting) return;
     this.starting = true;
+    sfx('select');
     this.cameras.main.fadeOut(250, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game', {}));
   }

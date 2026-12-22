@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music, sfx } from '../systems/Audio';
 import { levels } from '../levels';
 import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '../systems/BestTime';
 import { formatTime } from '../systems/RunTimer';
@@ -32,6 +33,8 @@ export class ResultsScene extends Phaser.Scene {
     const isRecord = !data.practice && saveBestTime('run', total);
     const best = getBestTime('run');
 
+    music.play('menu');
+    if (isRecord) this.time.delayedCall(1100, () => sfx('record'));
     this.cameras.main.fadeIn(400, 0, 0, 0);
     this.add.image(0, 0, 'sky').setOrigin(0).setDisplaySize(W, 720);
     this.add.image(0, 470, 'hillsNear').setOrigin(0).setDisplaySize(W, 200);
@@ -93,6 +96,7 @@ export class ResultsScene extends Phaser.Scene {
     const go = (key: string) => {
       if (leaving) return;
       leaving = true;
+      sfx('select');
       this.cameras.main.fadeOut(250, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, {}));
     };

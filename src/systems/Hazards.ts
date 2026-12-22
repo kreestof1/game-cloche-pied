@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from './Audio';
 import type { HazardDef, LevelDef, PlatformDef } from '../levels/types';
 import { OUT } from '../art/textures';
 
@@ -231,6 +232,7 @@ export class CrumblingLedge {
 
   private collapse() {
     this.state = 'fallen';
+    sfx(this.glass ? 'shatter' : 'crumble');
     (this.tile.body as Phaser.Physics.Arcade.StaticBody).enable = false;
     if (this.glass) {
       const p = this.p;
