@@ -299,8 +299,17 @@ export class MovingPlatform {
   private place(ms: number, dt: number) {
     const t = this.target(ms), body = this.image.body as Phaser.Physics.Arcade.Body, dy = this.bell ? BELL_DY : 0;
     if (dt <= 0) body.reset(t.x, t.y + dy);
-    // vitesse = écart à la cible / dt : pas de dérive, et le moteur sépare/porte correctement le joueur
-    else body.setVelocity(((t.x - this.image.x) / dt) * 1000, ((t.y + dy - this.image.y) / dt) * 1000);
+    else {
+      // Vitesse = dérivée analytique de la trajectoire (lisse), + petite correction de dérive.
+      // (L'ancien calcul « écart / dt » oscillait : update() tourne à chaque image affichée,
+      // alors que la physique avance par pas fixes de 1/60 s ; la position lue était donc périmée.)
+      const h = 8, t1 = this.target(ms + h), t0 = this.target(ms - h);
+      const k = 2;   // 1/s
+      body.setVelocity(
+        (t1.x - t0.x) / (2 * h) * 1000 + (t.x - this.image.x) * k,
+        (t1.y - t0.y) / (2 * h) * 1000 + (t.y + dy - this.image.y) * k,
+      );
+    }
     if (this.chains) {
       const x = this.image.x, y = this.image.y - dy - 16;
       this.chains.clear().lineStyle(7, OUT, 1)
