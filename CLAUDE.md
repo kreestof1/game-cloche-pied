@@ -1,0 +1,39 @@
+# Cloche-Pied
+
+Jeu de plateforme 2D en **style cartoon** se déroulant dans/sur une **cathédrale** (nefs, vitraux, arcs-boutants, clocher, charpente, gargouilles…).
+**Objectif du joueur** : atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
+
+## Stack
+- TypeScript + [Phaser 3](https://phaser.io) (Arcade Physics) + Vite
+- Cible : navigateur (desktop d'abord, clavier ; manette ensuite)
+
+## Commandes
+- `npm install` — installer les dépendances
+- `npm run dev` — serveur de dev (http://localhost:5173)
+- `npm run build` — typecheck + build de production dans `dist/`
+- `npm run typecheck` — vérification TypeScript seule
+
+## Structure
+- `src/main.ts` — configuration Phaser et liste des scènes
+- `src/scenes/` — scènes (Boot, Game, et plus tard Menu, Résultats…)
+- `src/entities/` — joueur (`Player.ts`, constantes de « feel » dans `PLAYER`), ennemis, pièges
+- `src/levels/` — `types.ts` (formats), `zone1.ts` … `zone6.ts` : plateformes, checkpoints, pièges et décor, en données ; `index.ts` = ordre des zones
+- `src/art/textures.ts` — toutes les textures cartoon, dessinées par code (pas d'images)
+- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `RunTimer` (chrono), `BestTime` (record en localStorage)
+- `public/assets/` — sprites, tuiles, audio
+- `docs/` — game design (`docs/GDD.md`)
+
+## Conventions
+- Code et identifiants en anglais ; commentaires et docs en français.
+- Logique de niveau pilotée par les données (`src/levels/`), pas codée en dur dans les scènes.
+- Le chrono doit être précis et déterministe : utiliser le temps de la scène, pas `Date.now()` pour la logique de jeu.
+- Contrôles réactifs d'abord (coyote time, input buffering, saut variable) : le « feel » prime pour un jeu de speedrun.
+- Pour téléporter un corps physique (respawn…), utiliser `body.reset(x, y)` et jamais `setPosition()` seul : sinon le joueur traverse le sol (bug vécu au respawn).
+- Graphismes cartoon : contours épais, couleurs saturées, formes arrondies. Les placeholders générés dans `BootScene` sont temporaires.
+
+## Statut
+Six zones enchaînées, chrono continu (record sur le parcours complet, clé `run`) : **Le Parvis** (extérieur), **La Nef** (bancs, plateformes mobiles, flammes, pendules), **Les Vitraux** (cycle de lumière rouge → bleu → or ; vitres qui se brisent), **Les Orgues** (colonnes d'air, notes de musique à sauter) et **La Charpente** (cordes qui oscillent : en l'air, tenir Espace près du nœud saisit la corde, un nouvel appui lâche avec l'élan ; balançoires suspendues à des chaînes ; poutres qui cèdent) et **Le Clocher** (thème `tower`, niveau vertical : `height` dans `LevelDef`, caméra et parallaxe verticaux ; cloches oscillantes `style:'bell'`, bourrasques `gust`, corde, colonne d'air ; chute > `FALL_LIMIT` sous le checkpoint = mort). Mort = retour instantané au dernier checkpoint, le chrono continue.
+
+Pour ajouter une zone : créer `src/levels/zoneN.ts` (thème `outdoor`, `nave`, `vitrail`, `organ`, `attic` ou `tower`), l'ajouter dans `src/levels/index.ts`.
+
+Outils de dev : `http://localhost:5173/?zone=2` lance directement une zone (mode entraînement, pas de record) ; `__game` est exposé dans la console (ex. `__game.scene.getScene('Game').player.respawn(x, y)` pour se téléporter).

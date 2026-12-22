@@ -1,0 +1,249 @@
+import Phaser from 'phaser';
+import { Player } from '../entities/Player';
+import { levels } from '../levels';
+import type { LevelDef } from '../levels/types';
+import { Scenery, buildDecor } from '../systems/Scenery';
+import { OUT } from '../art/textures';
+import { Hazards, CrumblingLedge, MovingPlatform } from '../systems/Hazards';
+import { Ropes } from '../systems/Ropes';
+import { Phases } from '../systems/Phases';
+import { Checkpoints } from '../systems/Checkpoints';
+import { RunTimer, formatTime } from '../systems/RunTimer';
+import { getBestTime, saveBestTime } from '../systems/BestTime';
+
+const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
+const FALL_MARGIN = 180;   // chute mortelle sous le bas du niveau
+const RUN_ID = 'run'; // le record porte sur le parcours complet
+
+/** État transmis d'une zone à la suivante : le chrono ne s'arrête qu'à la toute fin. */
+interface RunData { levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean }
+
+const FONT = 'Arial Black, Arial';
+
+export class GameScene extends Phaser.Scene {
+  private level!: LevelDef;
+  private levelIndex = 0;
+  private startMs = 0;
+  private splits: number[] = [];
+  private practice = false;       // zone lancée directement (?zone=N en dev) : pas de record
+  private transitioning = false;
+  private scenery!: Scenery;
+  private player!: Player;
+  private timer = new RunTimer();
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private hud!: Phaser.GameObjects.Text;
+  private deaths = 0;
+  private simMs = 0;
+  private hazards!: Hazards;
+  private checkpoints!: Checkpoints;
+  private movers: MovingPlatform[] = [];
+  private deathY = 900;
+  private phases!: Phases;
+  private ropes!: Ropes;
+
+  constructor() { super('Game'); }
+
+  init(data: RunData) {
+    const q = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('zone')) : 0;
+    const fromQuery = q >= 1 ? Math.min(q, levels.length) - 1 : 0;
+    this.levelIndex = data.levelIndex ?? fromQuery;
+    this.startMs = data.elapsedMs ?? 0;
+    this.deaths = data.deaths ?? 0;
+    this.splits = data.splits ?? [];
+    this.practice = data.practice ?? this.levelIndex > 0;
+  }
+
+  create() {
+    const L = this.level = levels[this.levelIndex];
+    this.timer.reset();
+    this.timer.elapsedMs = this.startMs;
+    if (this.startMs > 0) this.timer.start();   // la course continue : le chrono tourne dès l'arrivée
+    this.simMs = 0;
+    this.transitioning = false;
+    this.movers = [];
+    const indoor = !!L.theme && L.theme !== 'outdoor';
+    const capColor = L.theme === 'nave' ? 0xc8404f : L.theme === 'vitrail' ? 0x3b6fd0 : L.theme === 'organ' ? 0xc98b3a : L.theme === 'attic' ? 0x6a4a2e : L.theme === 'tower' ? 0xb9a883 : 0x6fc46c; // tapis rouge / bleu / laiton / herbe
+    this.phases = new Phases(this, L);
+
+    this.scenery = new Scenery(this, L);
+    buildDecor(this, L.decor);
+
+    const H = L.height ?? 720;
+    this.deathY = H + FALL_MARGIN;
+    this.physics.world.setBounds(0, -400, L.width, H + 1300);
+    const ground = this.physics.add.staticGroup();
+    const crumbling = this.physics.add.staticGroup();
+    const edge = this.add.graphics().setDepth(2);
+    for (const p of L.platforms) {
+      if (p.phase) continue;                       // géré par Phases
+      if (p.crumble) { crumbling.add(new CrumblingLedge(this, p).tile); continue; }
+      if (p.move || p.swing) { this.movers.push(new MovingPlatform(this, p)); continue; }
+      const h = p.h ?? 32, wood = p.style === 'wood', pipe = p.style === 'pipe', isGround = h > 32 && !wood && !pipe;
+      const tex = pipe ? 'pipeTile' : wood ? 'plank' : isGround ? (L.theme === 'attic' ? 'plank' : indoor ? 'flagstone' : 'cobble') : 'brick';
+      const tile = this.add.tileSprite(p.x + p.w / 2, p.y + h / 2, p.w, h, tex).setDepth(1);
+      this.physics.add.existing(tile, true);
+      ground.add(tile);
+      if (pipe) {                                    // bouche du tuyau
+        edge.fillStyle(0xffcc33, 1).fillRect(p.x, p.y, p.w, 10);
+        edge.fillStyle(OUT, 1).fillRect(p.x + 8, p.y + 16, p.w - 16, 6);
+        edge.lineStyle(3, OUT, 1).lineBetween(p.x, p.y + 10, p.x + p.w, p.y + 10);
+      } else if (isGround) {
+        edge.fillStyle(capColor, 1).fillRect(p.x, p.y, p.w, 12);   // tapis rouge / herbe
+        if (indoor) edge.fillStyle(GOLD_TRIM, 1).fillRect(p.x, p.y + 9, p.w, 3);
+        edge.lineStyle(3, OUT, 1).lineBetween(p.x, p.y + 12, p.x + p.w, p.y + 12);
+      } else {
+        edge.fillStyle(0x000000, 0.14).fillRect(p.x, p.y + h - 7, p.w, 7);
+      }
+      edge.lineStyle(4, OUT, 1).strokeRect(p.x, p.y, p.w, h);
+    }
+
+    const f = L.finish;
+    const goal = this.add.zone(f.x + f.w / 2, f.y + f.h / 2, f.w, f.h);
+    this.physics.add.existing(goal, true);
+
+    this.player = new Player(this, L.spawn.x, L.spawn.y).setDepth(5);
+    this.physics.add.collider(this.player, ground);
+    this.physics.add.collider(this.player, crumbling, (_pl, tile) => {
+      if (this.player.body!.touching.down) (tile as Phaser.GameObjects.TileSprite).getData('ledge').step();
+    });
+    // Arcade emporte déjà le joueur debout sur une plateforme mobile (friction) : pas de transport manuel
+    this.physics.add.collider(this.player, this.phases.group);
+    for (const m of this.movers) this.physics.add.collider(this.player, m.image);
+    this.ropes = new Ropes(this, L);
+    this.hazards = new Hazards(this, L);
+    this.checkpoints = new Checkpoints(this, L, () => this.toast('Checkpoint !'));
+    this.physics.add.overlap(this.player, goal, () => this.finish());
+
+    this.cameras.main.setBounds(0, 0, L.width, H).startFollow(this.player, true, 0.12, 0.12);
+    this.cameras.main.fadeIn(500, 0, 0, 0);
+
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER') as Record<string, Phaser.Input.Keyboard.Key>;
+
+    const style = { fontFamily: FONT, fontSize: '40px', color: '#fff', stroke: '#2a1f4d', strokeThickness: 8 };
+    const small = { ...style, fontSize: '22px', strokeThickness: 5 };
+    this.hud = this.add.text(24, 16, '', style).setScrollFactor(0).setDepth(10);
+    const best = getBestTime(RUN_ID);
+    this.add.text(24, 68, this.practice ? 'Entraînement (pas de record)' : best ? `Record ${formatTime(best)}` : 'Pas encore de record', small)
+      .setScrollFactor(0).setDepth(10);
+    this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
+      .setScrollFactor(0).setDepth(10);
+    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer',
+      { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
+
+    this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
+  }
+
+  update(_t: number, dt: number) {
+    const k = this.keys;
+    if (Phaser.Input.Keyboard.JustDown(k.R)) { this.scene.restart({}); return; }
+    if (this.transitioning) return;
+
+    if (this.timer.state === 'finished') {
+      if (Phaser.Input.Keyboard.JustDown(k.ENTER) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.scene.restart({});
+      return;
+    }
+
+    const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
+    const input = {
+      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown,
+      right: k.RIGHT.isDown || k.D.isDown,
+      jumpHeld: jumpKeys.some(x => x.isDown),
+      jumpPressed: jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x)),
+    };
+    if (input.left || input.right || input.jumpPressed) this.timer.start();
+
+    const step = Math.min(dt, 50);
+    this.scenery.update(this.cameras.main);
+    this.timer.update(dt);
+    this.simMs += step;
+    for (const m of this.movers) m.update(this.simMs, step);
+    this.phases.update(this.simMs);
+    this.hazards.update(this.simMs);
+    // suspendu à une corde : le joueur suit le nœud, sinon contrôles normaux
+    if (!this.ropes.update(this.simMs, this.player, input.jumpPressed, input.jumpHeld)) this.player.updateControls(dt, input);
+    this.hazards.apply(this.player.body as Phaser.Physics.Arcade.Body, step);
+    this.checkpoints.update(this.player.x, this.player.y);
+    this.hud.setText(formatTime(this.timer.elapsedMs) + (this.deaths ? `  ☠${this.deaths}` : ''));
+
+    // chute mortelle : sous le bas du niveau, ou trop loin sous le dernier checkpoint (tours hautes)
+    if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(this.player.body as Phaser.Physics.Arcade.Body)) this.die();
+  }
+
+  /** Mort : retour instantané au dernier checkpoint, le chrono continue de tourner. */
+  private die() {
+    this.deaths++;
+    const { x, y } = this.player;
+    const cam = this.cameras.main;
+    cam.shake(150, 0.008);
+    cam.flash(140, 255, 70, 70);
+    const burst = this.add.particles(x, y, 'drop', {
+      speed: { min: 120, max: 340 }, gravityY: 700, lifespan: 550, scale: { start: 1.4, end: 0 },
+      tint: 0xffcc33, emitting: false,
+    }).setDepth(9);
+    burst.explode(16);
+    this.time.delayedCall(800, () => burst.destroy());
+    this.ropes.release(this.player);
+    const r = this.checkpoints.respawn;
+    this.player.respawn(r.x, r.y);
+    cam.centerOn(r.x, r.y);
+  }
+
+  private toast(msg: string) {
+    const t = this.add.text(640, 150, `${msg}  ${formatTime(this.timer.elapsedMs)}`, {
+      fontFamily: FONT, fontSize: '30px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 7,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(15);
+    this.tweens.add({ targets: t, alpha: 0, y: 120, delay: 1200, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  /** Titre de zone au début du niveau. */
+  private zoneTitle(top: string, name: string) {
+    const style = { fontFamily: FONT, color: '#fff', stroke: '#2a1f4d', align: 'center' };
+    const a = this.add.text(640, 300, top, { ...style, fontSize: '34px', color: '#ffe9a0', strokeThickness: 8 }).setOrigin(0.5);
+    const b = this.add.text(640, 350, name, { ...style, fontSize: '64px', strokeThickness: 12 }).setOrigin(0.5);
+    for (const t of [a, b]) {
+      t.setScrollFactor(0).setDepth(15).setAlpha(0);
+      this.tweens.add({ targets: t, alpha: 1, duration: 400, hold: 1100, yoyo: true, onComplete: () => t.destroy() });
+    }
+  }
+
+  private finish() {
+    if (this.timer.state !== 'running' || this.transitioning) return;
+    const total = this.timer.elapsedMs;
+    const splits = [...this.splits, total];
+    (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setAcceleration(0, 0);
+
+    if (this.levelIndex < levels.length - 1) {              // zone suivante : le chrono continue
+      this.transitioning = true;
+      (this.player.body as Phaser.Physics.Arcade.Body).enable = false;
+      const t = this.add.text(640, 330, `${this.level.name} franchi !\n${formatTime(total)}`, {
+        fontFamily: FONT, fontSize: '48px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 10, align: 'center',
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: 'Back.out' });
+      this.time.delayedCall(1100, () => this.cameras.main.fadeOut(500, 0, 0, 0));
+      this.cameras.main.once('camerafadeoutcomplete', () =>
+        this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice }));
+      return;
+    }
+
+    this.timer.stop();
+    const isRecord = !this.practice && saveBestTime(RUN_ID, total);
+    const best = getBestTime(RUN_ID);
+    const lines = splits.map((s, i) => `${levels[levels.length - splits.length + i].name}   ${formatTime(s - (splits[i - 1] ?? 0))}`);
+    const h = 360 + lines.length * 30;
+    const top = 360 - h / 2;
+    const txt = (y: number, s: string, size: number, color = '#fff') =>
+      this.add.text(640, top + y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
+    this.add.container(0, 0, [
+      this.add.rectangle(640, 360, 740, h, 0x2a1f4d, 0.94).setStrokeStyle(6, 0xffcc33),
+      txt(46, 'Arrivée !', 44, '#ffcc33'),
+      txt(120, formatTime(total), 64),
+      ...lines.map((l, i) => txt(180 + i * 30, l, 20, '#d9d2f0')),
+      txt(200 + lines.length * 30, this.practice ? 'Entraînement : pas de record' : isRecord ? '★ Nouveau record ! ★' : `Record ${formatTime(best!)}`,
+        26, isRecord ? '#7dff9a' : '#ccc'),
+      txt(h - 36, `Chutes : ${this.deaths}   ·   Entrée / R pour rejouer`, 20, '#ccc'),
+    ]).setScrollFactor(0).setDepth(20);
+  }
+}
+
+const GOLD_TRIM = 0xffcc33;

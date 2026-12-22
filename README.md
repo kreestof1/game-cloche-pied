@@ -1,0 +1,51 @@
+# Cloche-Pied
+
+Jeu de plateforme 2D en style cartoon, dans et sur une cathédrale. Il faut atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
+
+## Le parcours
+
+Six zones enchaînées avec un chrono continu. Le record porte sur le parcours complet.
+
+1. **Le Parvis** : l'extérieur, pour apprendre à courir et sauter.
+2. **La Nef** : bancs, plateformes mobiles, jets de flamme, boules pendulaires.
+3. **Les Vitraux** : plateformes de verre selon la couleur éclairée (rouge, bleu, or), vitres qui se brisent.
+4. **Les Orgues** : colonnes d'air et notes de musique à sauter.
+5. **La Charpente** : cordes à saisir, balançoires, poutres qui cèdent.
+6. **Le Clocher** : ascension verticale, cloches oscillantes, bourrasques.
+
+Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono continue.
+
+## Contrôles
+
+| Action | Touches |
+| --- | --- |
+| Bouger | ←/→ ou Q/D |
+| Sauter | Espace, ↑ ou Z |
+| Recommencer le parcours | R |
+
+Sur une corde : en l'air, tenir Espace près du nœud pour la saisir, un nouvel appui lâche avec l'élan.
+
+## Lancer le jeu
+
+Prérequis : Node.js.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Autres commandes :
+
+- `npm run build` : typecheck et build de production dans `dist/`
+- `npm run typecheck` : vérification TypeScript seule
+
+## Outils de dev
+
+- `http://localhost:5173/?zone=3` lance directement une zone, en mode entraînement (pas de record).
+- `__game` est exposé dans la console, par exemple `__game.scene.getScene('Game').player.respawn(x, y)` pour se téléporter.
+
+## Technique
+
+TypeScript, Phaser 3 (Arcade Physics) et Vite. Il n'y a aucune image : toutes les textures sont dessinées par code (`src/art/textures.ts`). Les niveaux sont décrits en données dans `src/levels/`.
+
+Pour le détail de l'architecture et des conventions, voir [CLAUDE.md](CLAUDE.md). Le game design est dans [docs/GDD.md](docs/GDD.md).

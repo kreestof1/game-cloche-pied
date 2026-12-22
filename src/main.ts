@@ -1,0 +1,17 @@
+import Phaser from 'phaser';
+import { BootScene } from './scenes/BootScene';
+import { GameScene } from './scenes/GameScene';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: 1280,
+  height: 720,
+  backgroundColor: '#7ec8e3',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, debug: false } },
+  scene: [BootScene, GameScene],
+});
+
+// Debug : accès à l'instance depuis la console (ex. __game.scene.getScene('Game'))
+if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
