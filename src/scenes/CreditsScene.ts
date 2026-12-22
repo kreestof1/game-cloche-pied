@@ -25,7 +25,6 @@ export class CreditsScene extends Phaser.Scene {
       ['Société', 'Jalex Consulting', 0],
       ['Technologies', 'TypeScript · Phaser 3 · Vite', 0],
       ['Graphismes, sons et musique', 'Entièrement générés par code', 0],
-      ['Développé avec', 'Claude Code (Anthropic)', 0],
     ];
 
     const title = this.add.text(W / 2, 92, 'Crédits', st(80, '#ffd23f')).setOrigin(0.5);
