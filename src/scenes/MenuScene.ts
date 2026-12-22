@@ -58,6 +58,7 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: hero, y: 610, duration: 450, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
 
     this.hint = this.add.text(W / 2, 690, '', this.st(20)).setOrigin(0.5);
+    this.add.text(24, 24, 'Un jeu de Kreestof · Jalex Consulting', this.st(22, '#ffffff')).setOrigin(0, 0.5);
 
     const kb = this.input.keyboard!;
     const on = (ev: string, fn: () => void) => kb.on(`keydown-${ev}`, fn);

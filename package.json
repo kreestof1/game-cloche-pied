@@ -1,6 +1,7 @@
 {
   "name": "cloche-pied",
   "version": "0.1.0",
+  "author": "Kreestof (Jalex Consulting)",
   "private": true,
   "type": "module",
   "scripts": {

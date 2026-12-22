@@ -1,6 +1,6 @@
 # Cloche-Pied
 
-Jeu de plateforme 2D en **style cartoon** se déroulant dans/sur une **cathédrale** (nefs, vitraux, arcs-boutants, clocher, charpente, gargouilles…).
+Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se déroulant dans/sur une **cathédrale** (nefs, vitraux, arcs-boutants, clocher, charpente, gargouilles…).
 **Objectif du joueur** : atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
 
 ## Stack

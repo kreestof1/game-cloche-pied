@@ -1,5 +1,7 @@
 # Cloche-Pied
 
+Un jeu de Kreestof, Jalex Consulting.
+
 Jeu de plateforme 2D en style cartoon, dans et sur une cathédrale. Il faut atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
 
 ## Le parcours
