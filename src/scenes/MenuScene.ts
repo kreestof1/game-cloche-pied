@@ -8,7 +8,7 @@ const FONT = 'system-ui, "Segoe UI", sans-serif';
 const W = 1280;
 
 type Mode = 'main' | 'zones';
-const MAIN_ITEMS = ['Jouer', 'Choisir une zone'];
+const MAIN_ITEMS = ['Jouer', 'Choisir une zone', 'Crédits'];
 
 /** Menu d'accueil : titre, record, lancement de la course complète ou d'une zone au choix (entraînement). */
 export class MenuScene extends Phaser.Scene {
@@ -103,14 +103,14 @@ export class MenuScene extends Phaser.Scene {
 
     if (this.mode === 'main') {
       MAIN_ITEMS.forEach((label, i) => {
-        const y = 462 + i * 60, on = i === this.sel;
+        const y = 436 + i * 50, on = i === this.sel;
         const t = add(this.add.text(W / 2, y, (on ? '▶ ' : '') + label + (on ? ' ◀' : ''), this.st(on ? 40 : 34, on ? '#ffd23f' : '#ffffff'))
           .setOrigin(0.5).setInteractive({ useHandCursor: true }));
         t.on('pointerover', () => { if (this.sel !== i) { this.sel = i; sfx('pause'); this.render(); } });
         t.on('pointerdown', () => { this.sel = i; this.confirm(); });
       });
       const best = getBestTime('run');
-      add(this.add.text(W / 2, 592, best !== null ? `Record : ${formatTime(best)}` : 'Aucun record pour l’instant', this.st(26, '#ffd23f')).setOrigin(0.5));
+      add(this.add.text(W / 2, 596, best !== null ? `Record : ${formatTime(best)}` : 'Aucun record pour l’instant', this.st(26, '#ffd23f')).setOrigin(0.5));
       return;
     }
 
@@ -136,7 +136,8 @@ export class MenuScene extends Phaser.Scene {
     if (this.starting) return;
     if (this.mode === 'main') {
       if (this.sel === 0) this.start(0);
-      else { sfx('select'); this.setMode('zones'); }
+      else if (this.sel === 1) { sfx('select'); this.setMode('zones'); }
+      else { this.starting = true; sfx('select'); this.scene.start('Credits'); }
     } else {
       this.start(this.sel);
     }
