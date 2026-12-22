@@ -4,6 +4,10 @@ Un jeu de Kreestof, Jalex Consulting.
 
 Jeu de plateforme 2D en style cartoon, dans et sur une cathédrale. Il faut atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
 
+![Menu d'accueil de Cloche-Pied](docs/screenshots/menu.png)
+
+![La zone des Vitraux](docs/screenshots/gameplay-vitraux.png)
+
 ## Le parcours
 
 Six zones enchaînées avec un chrono continu. Le record porte sur le parcours complet.
