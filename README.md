@@ -2,6 +2,8 @@
 
 Un jeu de Kreestof, Jalex Consulting.
 
+**Jouer en ligne : https://clochepied.jalex.fr**
+
 Jeu de plateforme 2D en style cartoon, dans et sur une cathédrale. Il faut atteindre la fin du parcours, ponctué de challenges, **dans le temps le plus court possible** (speedrun / time attack).
 
 ![Menu d'accueil de Cloche-Pied](docs/screenshots/menu.png)
@@ -55,6 +57,10 @@ Autres commandes :
 
 - `http://localhost:5173/?zone=3` lance directement une zone, en mode entraînement (pas de record).
 - `__game` est exposé dans la console, par exemple `__game.scene.getScene('Game').player.respawn(x, y)` pour se téléporter.
+
+## Déploiement
+
+Le jeu est hébergé sur Azure Static Web Apps (https://clochepied.jalex.fr). Chaque push sur `master` le redéploie via GitHub Actions (`.github/workflows/azure-static-web-apps.yml`). Les ressources Azure se créent avec `deploy/azure-setup.ps1` ; le DNS est chez Cloudflare, en mode « DNS only » (sans proxy).
 
 ## Technique
 
