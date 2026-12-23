@@ -6,6 +6,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 ## Stack
 - TypeScript + [Phaser 3](https://phaser.io) (Arcade Physics) + Vite
 - Cible : navigateur (desktop d'abord, clavier ; manette ensuite)
+- Production : https://clochepied.jalex.fr (Azure Static Web Apps, déploiement automatique à chaque push sur `master` via `.github/workflows/`, ressources créées par `deploy/azure-setup.ps1`, DNS Cloudflare en « DNS only »)
 
 ## Commandes
 - `npm install` — installer les dépendances
