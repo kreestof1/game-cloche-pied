@@ -35,3 +35,19 @@ jobs:
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: close
+
+  notify_failure:
+    needs: build_and_deploy
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Ouvre une issue GitHub (notification au propriétaire)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Échec du déploiement (${GITHUB_SHA::7})" \
+            --body "Le déploiement Azure a échoué pour le commit \`$GITHUB_SHA\`. Détails : $RUN_URL"
