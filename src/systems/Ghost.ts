@@ -12,7 +12,8 @@ const ZERO = 80, MAX_DELTA = 45;             // un écart de -45 à +45 px tient
 /** `ticks` : durée du parcours ou de la zone. `tracks` : une trajectoire par zone. */
 interface GhostData { v: number; ticks: number; tracks: string[] }
 
-export const isGhostEnabled = () => localStorage.getItem(ENABLED_KEY) !== '0';
+/** Masqué par défaut : à activer dans les Options. Les trajectoires sont enregistrées dans tous les cas. */
+export const isGhostEnabled = () => localStorage.getItem(ENABLED_KEY) === '1';
 export const toggleGhost = () => localStorage.setItem(ENABLED_KEY, isGhostEnabled() ? '0' : '1');
 
 /** Fantôme enregistré (`id` = 'run' ou identifiant de zone), ou null s'il n'existe pas ou date d'une autre version du jeu. */
