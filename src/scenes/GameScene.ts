@@ -9,10 +9,11 @@ import { Ropes } from '../systems/Ropes';
 import { Phases } from '../systems/Phases';
 import { Checkpoints } from '../systems/Checkpoints';
 import { RunTimer, formatTime, STEP_MS } from '../systems/RunTimer';
-import { music, sfx } from '../systems/Audio';
+import { music, sfx, toggleMute } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
 import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost } from '../systems/Ghost';
+import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
 
 const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
@@ -176,7 +177,8 @@ export class GameScene extends Phaser.Scene {
       this.setPaused(!this.paused);
     };
     kb.on('keydown-ESC', onEsc);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.off('keydown-ESC', onEsc));
+    touch.show(this.replay ? 'pauseOnly' : 'play', onEsc);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { kb.off('keydown-ESC', onEsc); touch.show('hidden'); });
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER,ESC,M') as Record<string, Phaser.Input.Keyboard.Key>;
 
     const style = { fontFamily: FONT, fontSize: '40px', color: '#fff', stroke: '#2a1f4d', strokeThickness: 8 };
@@ -187,7 +189,7 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
-    this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · N : son',
+    if (!touch.active) this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · N : son',
       { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
@@ -196,8 +198,8 @@ export class GameScene extends Phaser.Scene {
   update(_t: number, dt: number) {
     const k = this.keys;
     if (this.paused) {
-      if (Phaser.Input.Keyboard.JustDown(k.R)) { this.setPaused(false); this.restartRun(); }
-      else if (Phaser.Input.Keyboard.JustDown(k.M)) { this.setPaused(false); this.scene.start('Menu'); }
+      if (Phaser.Input.Keyboard.JustDown(k.R)) this.leavePause('restart');
+      else if (Phaser.Input.Keyboard.JustDown(k.M)) this.leavePause('menu');
       return;
     }
     if (Phaser.Input.Keyboard.JustDown(k.R)) { this.restartRun(); return; }
@@ -210,10 +212,11 @@ export class GameScene extends Phaser.Scene {
 
     const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
     if (jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x))) this.jumpLatch = true;
+    if (touch.takeJumpPress()) this.jumpLatch = true;
     const held = {
-      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown,
-      right: k.RIGHT.isDown || k.D.isDown,
-      jumpHeld: jumpKeys.some(x => x.isDown),
+      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown || touch.left,
+      right: k.RIGHT.isDown || k.D.isDown || touch.right,
+      jumpHeld: jumpKeys.some(x => x.isDown) || touch.jumpHeld,
     };
 
     // Pas fixes de 1/60 s : 0, 1 ou plusieurs pas selon le temps écoulé depuis l'image précédente
@@ -301,6 +304,8 @@ export class GameScene extends Phaser.Scene {
   /** Pause : fige physique, tweens et timers (le chrono ne tourne plus car update() est court-circuité). */
   private setPaused(on: boolean) {
     this.paused = on;
+    touch.release();
+    touch.show(on ? 'hidden' : this.replay ? 'pauseOnly' : 'play');
     sfx(on ? 'pause' : 'resume');
     music.duck(on);
     if (on) this.physics.pause(); else this.physics.resume();
@@ -316,10 +321,21 @@ export class GameScene extends Phaser.Scene {
       add(this.add.text(640, y, txt, st(size, color)).setOrigin(0.5).setScrollFactor(0).setDepth(51));
     t(220, 'Pause', 110, '#ffd23f');
     t(340, `Chrono : ${formatTime(this.timer.elapsedMs)}`, 40);
-    t(440, 'Échap : reprendre', 34);
-    t(495, 'R : recommencer la course', 34);
-    t(550, 'M : menu principal', 34);
-    t(605, 'N : couper / rétablir le son', 26, '#d9d2f0');
+    // Chaque ligne se touche ou se clique ; les raccourcis ne sont rappelés qu'au clavier
+    const item = (y: number, key: string, label: string, size: number, action: () => void, color?: string) => {
+      t(y, touch.active ? label : `${key} : ${label.toLowerCase()}`, size, color);
+      add(this.add.rectangle(640, y, 560, 52, 0xffffff, 0.001).setScrollFactor(0).setDepth(52).setInteractive({ useHandCursor: true }))
+        .on('pointerdown', action);
+    };
+    item(432, 'Échap', 'Reprendre', 34, () => this.setPaused(false));
+    item(490, 'R', 'Recommencer la course', 34, () => this.leavePause('restart'));
+    item(548, 'M', 'Menu principal', 34, () => this.leavePause('menu'));
+    item(606, 'N', 'Couper / rétablir le son', 26, () => { toggleMute(); }, '#d9d2f0');
+  }
+
+  private leavePause(to: 'restart' | 'menu') {
+    this.setPaused(false);
+    if (to === 'restart') this.restartRun(); else this.scene.start('Menu');
   }
 
   /** Titre de zone au début du niveau. */

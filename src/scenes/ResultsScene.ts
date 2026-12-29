@@ -3,6 +3,7 @@ import { music, sfx } from '../systems/Audio';
 import { levels } from '../levels';
 import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '../systems/BestTime';
 import { formatTime } from '../systems/RunTimer';
+import { touch } from '../systems/TouchControls';
 import type { Recording } from '../systems/Replay';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
@@ -93,8 +94,13 @@ export class ResultsScene extends Phaser.Scene {
     this.add.text(W / 2, top + panelH + 36, status, st(32, isRecord ? '#7dff9a' : '#ffd23f')).setOrigin(0.5);
     this.add.text(W / 2, top + panelH + 80, `Chutes : ${data.deaths}`, st(26)).setOrigin(0.5);
 
-    const hint = this.add.text(W / 2, 686, 'Entrée / Espace : rejouer  ·  V : revoir la course  ·  M : menu principal', st(24)).setOrigin(0.5);
-    this.tweens.add({ targets: hint, alpha: 0.45, duration: 800, yoyo: true, repeat: -1 });
+    // Actions : cliquables ou touchables, avec leur raccourci au clavier
+    const button = (x: number, key: string, label: string) =>
+      this.add.text(x, 686, touch.active ? label : `${key} : ${label.toLowerCase()}`, st(24)).setOrigin(0.5).setPadding(20, 14, 20, 14)
+        .setInteractive({ useHandCursor: true });
+    const again = button(W / 2 - 340, 'Entrée / Espace', 'Rejouer');
+    const watch = button(W / 2 + 20, 'V', 'Revoir la course');
+    const menu = button(W / 2 + 340, 'M', 'Menu principal');
 
     let leaving = false;
     const go = (key: string, replay?: Recording) => {
@@ -111,6 +117,9 @@ export class ResultsScene extends Phaser.Scene {
       kb.once('keydown-R', () => go('Game'));
       kb.once('keydown-V', () => go('Game', data.recording));
       kb.once('keydown-M', () => go('Menu'));
+      again.on('pointerdown', () => go('Game'));
+      watch.on('pointerdown', () => go('Game', data.recording));
+      menu.on('pointerdown', () => go('Menu'));
     });
   }
 }

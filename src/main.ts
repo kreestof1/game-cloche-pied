@@ -6,9 +6,11 @@ import { CreditsScene } from './scenes/CreditsScene';
 import { OptionsScene } from './scenes/OptionsScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultsScene } from './scenes/ResultsScene';
+import { touch } from './systems/TouchControls';
 import { SIM_HZ } from './systems/RunTimer';
 
 installAudio();
+touch.install();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

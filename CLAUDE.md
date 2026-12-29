@@ -5,7 +5,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 
 ## Stack
 - TypeScript + [Phaser 3](https://phaser.io) (Arcade Physics) + Vite
-- Cible : navigateur (desktop d'abord, clavier ; manette ensuite)
+- Cible : navigateur (clavier et tactile ; manette ensuite)
 - Production : https://clochepied.jalex.fr (Azure Static Web Apps, déploiement automatique à chaque push sur `master` via `.github/workflows/`, ressources créées par `deploy/azure-setup.ps1`, DNS Cloudflare en « DNS only »)
 
 ## Commandes
@@ -20,7 +20,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 - `src/entities/` — joueur (`Player.ts`, constantes de « feel » dans `PLAYER`), ennemis, pièges
 - `src/levels/` — `types.ts` (formats), `zone1.ts` … `zone6.ts` : plateformes, checkpoints, pièges et décor, en données ; `index.ts` = ordre des zones
 - `src/art/textures.ts` — toutes les textures cartoon, dessinées par code (pas d'images)
-- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `Audio` (sons et musique synthétisés en Web Audio, sans fichier : `sfx(name)`, `music.play(thème)`, touche N = muet), `RunTimer` (chrono), `Replay` (enregistrement des entrées pas à pas et relecture : `Recording` en JSON, touche V sur l'écran de résultats), `Ghost` (fantôme : trajectoire du meilleur parcours et de la meilleure traversée de chaque zone, en localStorage ; visuel seulement, masqué par défaut), `BestTime` (record du parcours et meilleurs temps par zone en localStorage)
+- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `Audio` (sons et musique synthétisés en Web Audio, sans fichier : `sfx(name)`, `music.play(thème)`, touche N = muet), `RunTimer` (chrono), `Replay` (enregistrement des entrées pas à pas et relecture : `Recording` en JSON, touche V sur l'écran de résultats), `Ghost` (fantôme : trajectoire du meilleur parcours et de la meilleure traversée de chaque zone, en localStorage ; visuel seulement, masqué par défaut), `TouchControls` (boutons HTML gauche / droite / saut / pause, affichés seulement au tactile ; `touch.active` pour adapter les textes), `BestTime` (record du parcours et meilleurs temps par zone en localStorage)
 - `public/assets/` — sprites, tuiles, audio
 - `docs/` — game design (`docs/GDD.md`)
 

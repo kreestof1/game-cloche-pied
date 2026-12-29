@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { music, sfx } from '../systems/Audio';
+import { touch } from '../systems/TouchControls';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 const W = 1280;
@@ -40,7 +41,7 @@ export class CreditsScene extends Phaser.Scene {
     });
 
     this.add.text(W / 2, 622, 'Merci d’avoir joué !', st(28, '#ffd23f')).setOrigin(0.5);
-    const hint = this.add.text(W / 2, 690, 'Échap / Entrée : retour', st(20)).setOrigin(0.5);
+    const hint = this.add.text(W / 2, 690, touch.active ? 'Touche l’écran pour revenir' : 'Échap / Entrée : retour', st(20)).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 });
 
     let leaving = false;

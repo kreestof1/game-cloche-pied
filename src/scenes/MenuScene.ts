@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { levels } from '../levels';
 import { music, sfx } from '../systems/Audio';
 import { getBestTime, getBestZoneTime } from '../systems/BestTime';
+import { touch } from '../systems/TouchControls';
 import { formatTime } from '../systems/RunTimer';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
@@ -90,7 +91,7 @@ export class MenuScene extends Phaser.Scene {
     this.title.setFontSize(zones ? 72 : 128).setStroke('#2a1f4d', zones ? 10 : 16);
     this.bell.setVisible(!zones);
     this.subtitle.setVisible(!zones);
-    this.hint.setText(zones
+    this.hint.setText(touch.active ? '' : zones
       ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
       : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · N : son');
     this.render();
@@ -115,6 +116,8 @@ export class MenuScene extends Phaser.Scene {
     }
 
     // Sélecteur de zone
+    add(this.add.text(40, 78, '◀ Retour', this.st(32)).setOrigin(0, 0.5).setPadding(14, 14, 14, 14).setInteractive({ useHandCursor: true }))
+      .on('pointerdown', () => { sfx('select'); this.setMode('main'); });
     const top = 150, rowH = 66, panelH = levels.length * rowH + 44;
     add(this.add.rectangle(W / 2, top + panelH / 2 - 6, 820, panelH, 0x2a1f4d, 0.92).setStrokeStyle(6, 0xffd23f));
     levels.forEach((lvl, i) => {
