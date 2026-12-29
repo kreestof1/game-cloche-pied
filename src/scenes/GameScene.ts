@@ -12,6 +12,7 @@ import { RunTimer, formatTime, STEP_MS } from '../systems/RunTimer';
 import { music, sfx } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
+import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost } from '../systems/Ghost';
 import type { ResultsData } from './ResultsScene';
 
 const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
@@ -23,6 +24,7 @@ const MAX_FRAME_MS = 250; // au-delà (onglet en arrière-plan, gros ralentissem
 interface RunData {
   levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number;
   inputLogs?: string[];     // entrées enregistrées dans les zones déjà franchies
+  ghostTracks?: string[];   // trajectoires des zones déjà franchies
   replay?: Recording;       // rediffusion : les entrées viennent de l'enregistrement, pas du clavier
 }
 
@@ -57,6 +59,10 @@ export class GameScene extends Phaser.Scene {
   private inputLogs: string[] = [];
   private replay: Recording | null = null;
   private replayInput: InputPlayer | null = null;
+  private ghost: Ghost | null = null;
+  private ghostRecorder = new GhostRecorder();
+  private ghostTracks: string[] = [];
+  private zoneStartTicks = 0;   // chrono à l'entrée dans la zone
   private deathY = 900;
   private phases!: Phases;
   private ropes!: Ropes;
@@ -74,6 +80,8 @@ export class GameScene extends Phaser.Scene {
     this.firstLevel = data.firstLevel ?? this.levelIndex;
     this.inputLogs = data.inputLogs ?? [];
     this.recorder = new InputRecorder();
+    this.ghostTracks = data.ghostTracks ?? [];
+    this.ghostRecorder = new GhostRecorder();
     this.replay = data.replay ?? null;
     this.replayInput = this.replay && new InputPlayer(this.replay.zones[this.levelIndex - this.firstLevel] ?? '');
   }
@@ -84,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     music.play(L.theme ?? 'outdoor');
     this.timer.elapsedMs = this.startMs;
     if (this.startMs > 0) this.timer.start();   // la course continue : le chrono tourne dès l'arrivée
+    this.zoneStartTicks = this.timer.ticks;
     this.simMs = 0;
     this.transitioning = false;
     this.paused = false;
@@ -140,6 +149,11 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.existing(goal, true);
 
     this.player = new Player(this, L.spawn.x, L.spawn.y).setDepth(5);
+    // Fantôme : record du parcours en course, meilleur passage de la zone en entraînement.
+    // Il repart avec le joueur à chaque zone, donc en phase avec les plateformes mobiles.
+    const track = this.replay || !isGhostEnabled() ? undefined
+      : this.practice ? loadGhost(L.id)?.tracks[0] : loadGhost(RUN_ID)?.tracks[this.levelIndex];
+    this.ghost = track ? new Ghost(this, track) : null;
     this.physics.add.collider(this.player, ground);
     this.physics.add.collider(this.player, crumbling, (_pl, tile) => {
       if (this.player.body!.touching.down) (tile as Phaser.GameObjects.TileSprite).getData('ledge').step();
@@ -218,6 +232,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.scenery.update(this.cameras.main);
+    this.ghost?.update(this.timer.ticks - this.zoneStartTicks);
     this.hud.setText(formatTime(this.timer.elapsedMs) + (this.deaths ? `  ☠${this.deaths}` : ''));
   }
 
@@ -248,6 +263,7 @@ export class GameScene extends Phaser.Scene {
 
     // chute mortelle : sous le bas du niveau, ou trop loin sous le dernier checkpoint (tours hautes)
     if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(body)) this.die();
+    if (this.timer.state === 'running') this.ghostRecorder.push(this.player.x, this.player.y);
   }
 
   private restartRun() {
@@ -322,6 +338,11 @@ export class GameScene extends Phaser.Scene {
     const total = this.timer.elapsedMs;
     const splits = [...this.splits, total];
     const inputLogs = [...this.inputLogs, this.recorder.encode()];
+    const track = this.ghostRecorder.encode(), ghostTracks = [...this.ghostTracks, track];
+    if (!this.replay) {
+      saveGhost(this.level.id, this.timer.ticks - this.zoneStartTicks, [track]);
+      if (!this.practice && this.levelIndex === levels.length - 1) saveGhost(RUN_ID, this.timer.ticks, ghostTracks);
+    }
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setAcceleration(0, 0);
 
     if (this.levelIndex < levels.length - 1) {              // zone suivante : le chrono continue
@@ -335,7 +356,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(1100, () => this.cameras.main.fadeOut(500, 0, 0, 0));
       this.cameras.main.once('camerafadeoutcomplete', () =>
         this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice, firstLevel: this.firstLevel,
-          inputLogs, replay: this.replay ?? undefined }));
+          inputLogs, ghostTracks, replay: this.replay ?? undefined }));
       return;
     }
 
