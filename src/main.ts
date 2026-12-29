@@ -6,6 +6,7 @@ import { CreditsScene } from './scenes/CreditsScene';
 import { OptionsScene } from './scenes/OptionsScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultsScene } from './scenes/ResultsScene';
+import { SIM_HZ } from './systems/RunTimer';
 
 installAudio();
 
@@ -16,7 +17,7 @@ const game = new Phaser.Game({
   height: 720,
   backgroundColor: '#7ec8e3',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, debug: false } },
+  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, fps: SIM_HZ, debug: false } },
   scene: [BootScene, MenuScene, GameScene, ResultsScene, CreditsScene, OptionsScene],
 });
 

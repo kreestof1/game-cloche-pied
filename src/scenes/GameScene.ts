@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Player } from '../entities/Player';
+import { Player, type PlayerInput } from '../entities/Player';
 import { levels } from '../levels';
 import type { LevelDef } from '../levels/types';
 import { Scenery, buildDecor } from '../systems/Scenery';
@@ -8,7 +8,7 @@ import { Hazards, CrumblingLedge, MovingPlatform } from '../systems/Hazards';
 import { Ropes } from '../systems/Ropes';
 import { Phases } from '../systems/Phases';
 import { Checkpoints } from '../systems/Checkpoints';
-import { RunTimer, formatTime } from '../systems/RunTimer';
+import { RunTimer, formatTime, STEP_MS } from '../systems/RunTimer';
 import { music, sfx } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import type { ResultsData } from './ResultsScene';
@@ -16,6 +16,7 @@ import type { ResultsData } from './ResultsScene';
 const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
 const FALL_MARGIN = 180;   // chute mortelle sous le bas du niveau
 const RUN_ID = 'run'; // le record porte sur le parcours complet
+const MAX_FRAME_MS = 250; // au-delà (onglet en arrière-plan, gros ralentissement), le retard n'est pas rattrapé
 
 /** État transmis d'une zone à la suivante : le chrono ne s'arrête qu'à la toute fin. */
 interface RunData { levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number }
@@ -44,6 +45,9 @@ export class GameScene extends Phaser.Scene {
   private hazards!: Hazards;
   private checkpoints!: Checkpoints;
   private movers: MovingPlatform[] = [];
+  private ledges: CrumblingLedge[] = [];
+  private accMs = 0;            // temps réel pas encore simulé
+  private jumpLatch = false;    // appui sur saut vu entre deux pas : jamais perdu, même à 144 Hz
   private deathY = 900;
   private phases!: Phases;
   private ropes!: Ropes;
@@ -72,6 +76,11 @@ export class GameScene extends Phaser.Scene {
     this.paused = false;
     this.pauseUi = [];
     this.movers = [];
+    this.ledges = [];
+    this.accMs = 0;
+    this.jumpLatch = false;
+    // La physique n'avance plus seule à chaque image : la scène la fait avancer pas à pas (simStep)
+    this.physics.disableUpdate();
     const indoor = !!L.theme && L.theme !== 'outdoor';
     const capColor = L.theme === 'nave' ? 0xc8404f : L.theme === 'vitrail' ? 0x3b6fd0 : L.theme === 'organ' ? 0xc98b3a : L.theme === 'attic' ? 0x6a4a2e : L.theme === 'tower' ? 0xb9a883 : 0x6fc46c; // tapis rouge / bleu / laiton / herbe
     this.phases = new Phases(this, L);
@@ -87,7 +96,12 @@ export class GameScene extends Phaser.Scene {
     const edge = this.add.graphics().setDepth(2);
     for (const p of L.platforms) {
       if (p.phase) continue;                       // géré par Phases
-      if (p.crumble) { crumbling.add(new CrumblingLedge(this, p).tile); continue; }
+      if (p.crumble) {
+        const ledge = new CrumblingLedge(this, p, () => this.simMs);
+        this.ledges.push(ledge);
+        crumbling.add(ledge.tile);
+        continue;
+      }
       if (p.move || p.swing) { this.movers.push(new MovingPlatform(this, p)); continue; }
       const h = p.h ?? 32, wood = p.style === 'wood', pipe = p.style === 'pipe', isGround = h > 32 && !wood && !pipe;
       const tex = pipe ? 'pipeTile' : wood ? 'plank' : isGround ? (L.theme === 'attic' ? 'plank' : indoor ? 'flagstone' : 'cobble') : 'brick';
@@ -168,37 +182,52 @@ export class GameScene extends Phaser.Scene {
     }
 
     const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
-    const input = {
+    if (jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x))) this.jumpLatch = true;
+    const held = {
       left: k.LEFT.isDown || k.Q.isDown || k.A.isDown,
       right: k.RIGHT.isDown || k.D.isDown,
       jumpHeld: jumpKeys.some(x => x.isDown),
-      jumpPressed: jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x)),
     };
-    if (input.left || input.right || input.jumpPressed) this.timer.start();
 
-    const step = Math.min(dt, 50);
+    // Pas fixes de 1/60 s : 0, 1 ou plusieurs pas selon le temps écoulé depuis l'image précédente
+    this.accMs += Math.min(dt, MAX_FRAME_MS);
+    while (this.accMs >= STEP_MS && !this.transitioning && !this.timer.finished) {
+      this.accMs -= STEP_MS;
+      this.simStep({ ...held, jumpPressed: this.jumpLatch });
+      this.jumpLatch = false;
+    }
+
     this.scenery.update(this.cameras.main);
-    this.timer.update(dt);
-    this.simMs += step;
-    for (const m of this.movers) m.update(this.simMs, step);
+    this.hud.setText(formatTime(this.timer.elapsedMs) + (this.deaths ? `  ☠${this.deaths}` : ''));
+  }
+
+  /** Un pas de simulation : physique puis logique de jeu, toujours avec la même durée STEP_MS. */
+  private simStep(input: PlayerInput) {
+    this.physics.world.singleStep();
+    if (this.transitioning) return;           // arrivée touchée pendant ce pas
+
+    if (input.left || input.right || input.jumpPressed) this.timer.start();
+    this.timer.tick();
+    this.simMs += STEP_MS;
+    for (const m of this.movers) m.update(this.simMs, STEP_MS);
+    for (const l of this.ledges) l.update();
     this.phases.update(this.simMs);
     this.hazards.update(this.simMs);
     // suspendu à une corde : le joueur suit le nœud, sinon contrôles normaux
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const wasGrounded = this.wasGrounded, fallV = this.lastVy, wasRoped = this.ropes.attached;
     if (!this.ropes.update(this.simMs, this.player, input.jumpPressed, input.jumpHeld)) {
-      if (this.player.updateControls(dt, input)) sfx('jump');
+      if (this.player.updateControls(STEP_MS, input)) sfx('jump');
     }
     if (this.ropes.attached !== wasRoped) sfx(this.ropes.attached ? 'grab' : 'release');
     const grounded = body.blocked.down;
     if (grounded && !wasGrounded && fallV > 260) sfx('land', Math.min(1, fallV / 800));
     this.wasGrounded = grounded; this.lastVy = body.velocity.y;
-    this.hazards.apply(this.player.body as Phaser.Physics.Arcade.Body, step);
+    this.hazards.apply(body, STEP_MS);
     this.checkpoints.update(this.player.x, this.player.y);
-    this.hud.setText(formatTime(this.timer.elapsedMs) + (this.deaths ? `  ☠${this.deaths}` : ''));
 
     // chute mortelle : sous le bas du niveau, ou trop loin sous le dernier checkpoint (tours hautes)
-    if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(this.player.body as Phaser.Physics.Arcade.Body)) this.die();
+    if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(body)) this.die();
   }
 
   private restartRun() {
