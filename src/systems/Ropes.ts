@@ -18,6 +18,7 @@ interface Rope { def: RopeDef; knot: Phaser.GameObjects.Image; line: Phaser.Game
 export class Ropes {
   private ropes: Rope[] = [];
   private current: Rope | null = null;
+  private released: Rope | null = null;   // corde qu'on vient de lâcher : seul un nouvel appui peut la ressaisir
   private blockedUntil = 0;
   private lastJumpMs = -1e9;   // dernier instant où la touche de saut était pressée ou maintenue
   private needRelease = false;   // après un lâcher : la touche maintenue ne re-saisit pas, il faut la relâcher puis ré-appuyer
@@ -65,6 +66,7 @@ export class Ropes {
       return true;
     }
     if (!jumpHeld) this.needRelease = false;
+    if (jumpPressed) this.released = null;
     if (jumpPressed || jumpHeld) this.lastJumpMs = ms;
     const airborne = !body.blocked.down, ready = ms >= this.blockedUntil;
     const hx = player.x, hy = player.y - 16;   // les mains, un peu au-dessus du centre
@@ -72,7 +74,7 @@ export class Ropes {
     for (const q of this.ropes) q.knot.setTint(airborne && ready && near(q) ? 0xfff2a0 : 0xffffff);   // nœud saisissable : il s'éclaire
     const wantsGrab = jumpPressed || (!this.needRelease && ms - this.lastJumpMs < GRAB_BUFFER_MS);
     if (wantsGrab && ready && airborne) {
-      const r = this.ropes.filter(near).sort((a, b) =>
+      const r = this.ropes.filter(q => q !== this.released && near(q)).sort((a, b) =>
         Phaser.Math.Distance.Between(a.x, a.y, hx, hy) - Phaser.Math.Distance.Between(b.x, b.y, hx, hy))[0];
       if (r) { this.current = r; player.setHanging(true); body.reset(r.x, r.y + HANG_OFFSET); return true; }
     }
@@ -82,6 +84,7 @@ export class Ropes {
   /** Lâche la corde (saut, mort…) avec la vitesse donnée. */
   release(player: Player, vx = 0, vy = 0, ms = 0) {
     if (!this.current) return;
+    this.released = this.current;
     this.current = null;
     this.needRelease = true;
     this.blockedUntil = ms + COOLDOWN_MS;
