@@ -149,10 +149,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.existing(goal, true);
 
     this.player = new Player(this, L.spawn.x, L.spawn.y).setDepth(5);
-    // Fantôme : record du parcours en course, meilleur passage de la zone en entraînement.
+    // Fantôme : record du parcours en course ; meilleur passage de la zone en entraînement, ou tant qu'aucun parcours n'est fini.
     // Il repart avec le joueur à chaque zone, donc en phase avec les plateformes mobiles.
     const track = this.replay || !isGhostEnabled() ? undefined
-      : this.practice ? loadGhost(L.id)?.tracks[0] : loadGhost(RUN_ID)?.tracks[this.levelIndex];
+      : (this.practice ? undefined : loadGhost(RUN_ID)?.tracks[this.levelIndex]) ?? loadGhost(L.id)?.tracks[0];
     this.ghost = track ? new Ghost(this, track) : null;
     this.physics.add.collider(this.player, ground);
     this.physics.add.collider(this.player, crumbling, (_pl, tile) => {

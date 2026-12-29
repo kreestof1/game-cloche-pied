@@ -75,7 +75,7 @@ export class Ghost {
 
   constructor(scene: Phaser.Scene, track: string) {
     this.pts = decodeTrack(track);
-    this.img = scene.add.image(0, 0, 'player').setDepth(4).setAlpha(0.4).setTint(0x9fd8ff).setVisible(false);
+    this.img = scene.add.image(0, 0, 'player').setDepth(4).setAlpha(0.55).setTint(0x9fd8ff).setVisible(false);
   }
 
   /** `ticks` : pas de chrono écoulés dans la zone. Caché avant le départ et une fois la zone terminée. */
