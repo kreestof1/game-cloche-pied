@@ -20,7 +20,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 - `src/entities/` — joueur (`Player.ts`, constantes de « feel » dans `PLAYER`), ennemis, pièges
 - `src/levels/` — `types.ts` (formats), `zone1.ts` … `zone6.ts` : plateformes, checkpoints, pièges et décor, en données ; `index.ts` = ordre des zones
 - `src/art/textures.ts` — toutes les textures cartoon, dessinées par code (pas d'images)
-- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `Audio` (sons et musique synthétisés en Web Audio, sans fichier : `sfx(name)`, `music.play(thème)`, touche N = muet), `RunTimer` (chrono), `BestTime` (record du parcours et meilleurs temps par zone en localStorage)
+- `src/systems/` — `Scenery` (fond parallaxe + décor animé), `Hazards` (piques, boule pendulaire, jets de flamme, colonnes d'air `updraft`, notes de musique `notes`, corniches qui s'effondrent, plateformes mobiles et balançoires), `Ropes` (cordes à saisir et lâcher avec l'élan), `Phases` (plateformes de verre selon la couleur éclairée), `Checkpoints` (cloches), `Audio` (sons et musique synthétisés en Web Audio, sans fichier : `sfx(name)`, `music.play(thème)`, touche N = muet), `RunTimer` (chrono), `Replay` (enregistrement des entrées pas à pas et relecture : `Recording` en JSON, touche V sur l'écran de résultats), `BestTime` (record du parcours et meilleurs temps par zone en localStorage)
 - `public/assets/` — sprites, tuiles, audio
 - `docs/` — game design (`docs/GDD.md`)
 
@@ -28,6 +28,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 - Code et identifiants en anglais ; commentaires et docs en français.
 - Logique de niveau pilotée par les données (`src/levels/`), pas codée en dur dans les scènes.
 - Le chrono doit être précis et déterministe : toute la logique de jeu (physique, contrôles, pièges, chrono) avance par **pas fixes** de 1/60 s (`STEP_MS` dans `RunTimer.ts`, `simStep()` dans `GameScene`, physique Arcade pilotée à la main via `world.singleStep()`). Le gameplay utilise `simMs` / `STEP_MS`, jamais le `dt` des images, `Date.now()` ni l'horloge de la scène (`time.delayedCall`, tweens), réservés au visuel. Mêmes entrées par pas = même résultat, quelle que soit la fréquence de l'écran.
+- Incrémenter `SIM_VERSION` (`Replay.ts`) à chaque changement qui modifie le déroulé d'une course à entrées égales (réglages `PLAYER`, physique, pièges, géométrie des niveaux) : les anciens enregistrements ne sont plus rejouables.
 - Contrôles réactifs d'abord (coyote time, input buffering, saut variable) : le « feel » prime pour un jeu de speedrun.
 - Pour téléporter un corps physique (respawn…), utiliser `body.reset(x, y)` et jamais `setPosition()` seul : sinon le joueur traverse le sol (bug vécu au respawn).
 - Graphismes cartoon : contours épais, couleurs saturées, formes arrondies. Les placeholders générés dans `BootScene` sont temporaires.

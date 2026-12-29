@@ -3,6 +3,7 @@ import { music, sfx } from '../systems/Audio';
 import { levels } from '../levels';
 import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '../systems/BestTime';
 import { formatTime } from '../systems/RunTimer';
+import type { Recording } from '../systems/Replay';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 
@@ -12,6 +13,8 @@ export interface ResultsData {
   firstLevel: number;
   deaths: number;
   practice: boolean;
+  recording: Recording;
+  isReplay: boolean;      // fin d'une rediffusion : aucun temps n'est enregistré
 }
 
 /** Écran de résultats : temps de chaque zone, comparaison au meilleur temps, total et record. */
@@ -20,17 +23,18 @@ export class ResultsScene extends Phaser.Scene {
 
   create(data: ResultsData) {
     const W = 1280;
+    const noRecord = data.practice || data.isReplay;
     const total = data.splits[data.splits.length - 1];
-    const zoneTimes = data.splits.map((s, i) => s - (data.splits[i - 1] ?? 0));
+    const zoneTimes = data.splits.map((s, i) => Math.round(s - (data.splits[i - 1] ?? 0)));   // à la ms, comme les records
 
     // Comparaison avec les meilleurs temps AVANT d'enregistrer ceux-ci
     const rows = zoneTimes.map((t, i) => {
       const lvl = levels[data.firstLevel + i];
       const prev = getBestZoneTime(lvl.id);
-      const isBest = !data.practice && saveBestZoneTime(lvl.id, t);
+      const isBest = !noRecord && saveBestZoneTime(lvl.id, t);
       return { name: lvl.name, time: t, prev, isBest };
     });
-    const isRecord = !data.practice && saveBestTime('run', total);
+    const isRecord = !noRecord && saveBestTime('run', total);
     const best = getBestTime('run');
 
     music.play('menu');
@@ -61,7 +65,7 @@ export class ResultsScene extends Phaser.Scene {
       const y = top + 72 + i * rowH;
       const bestVal = r.prev === null ? r.time : Math.min(r.prev, r.time);
       const delta = r.prev === null ? null : r.time - r.prev;
-      const cmp = data.practice ? '' : r.isBest
+      const cmp = noRecord ? '' : r.isBest
         ? (r.prev === null ? '★ nouveau' : `★ ${(delta! / 1000).toFixed(2)} s`)
         : delta === 0 ? '= égalé' : `+${(delta! / 1000).toFixed(2)} s`;
       const line = [
@@ -84,27 +88,28 @@ export class ResultsScene extends Phaser.Scene {
     const tt = this.add.text(right, ty + 20, formatTime(total), st(52)).setOrigin(1, 0.5).setAlpha(0);
     this.tweens.add({ targets: tt, alpha: 1, scale: { from: 1.3, to: 1 }, delay: 350 + rows.length * 140 + 150, duration: 300, ease: 'Back.out' });
 
-    const status = data.practice ? 'Entraînement : pas de record'
+    const status = data.isReplay ? 'Rediffusion' : data.practice ? 'Entraînement : pas de record'
       : isRecord ? '★ Nouveau record ! ★' : `Record : ${formatTime(best!)}`;
     this.add.text(W / 2, top + panelH + 36, status, st(32, isRecord ? '#7dff9a' : '#ffd23f')).setOrigin(0.5);
     this.add.text(W / 2, top + panelH + 80, `Chutes : ${data.deaths}`, st(26)).setOrigin(0.5);
 
-    const hint = this.add.text(W / 2, 686, 'Entrée / Espace : rejouer  ·  M : menu principal', st(24)).setOrigin(0.5);
+    const hint = this.add.text(W / 2, 686, 'Entrée / Espace : rejouer  ·  V : revoir la course  ·  M : menu principal', st(24)).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: 0.45, duration: 800, yoyo: true, repeat: -1 });
 
     let leaving = false;
-    const go = (key: string) => {
+    const go = (key: string, replay?: Recording) => {
       if (leaving) return;
       leaving = true;
       sfx('select');
       this.cameras.main.fadeOut(250, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, key === 'Game' ? { levelIndex: data.firstLevel, practice: data.practice } : {}));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, key === 'Game' ? { levelIndex: data.firstLevel, practice: data.practice, replay } : {}));
     };
     const kb = this.input.keyboard!;
     this.time.delayedCall(600, () => {   // évite de sauter l'écran avec un appui encore en cours
       kb.once('keydown-ENTER', () => go('Game'));
       kb.once('keydown-SPACE', () => go('Game'));
       kb.once('keydown-R', () => go('Game'));
+      kb.once('keydown-V', () => go('Game', data.recording));
       kb.once('keydown-M', () => go('Menu'));
     });
   }

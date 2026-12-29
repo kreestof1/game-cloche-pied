@@ -11,6 +11,7 @@ import { Checkpoints } from '../systems/Checkpoints';
 import { RunTimer, formatTime, STEP_MS } from '../systems/RunTimer';
 import { music, sfx } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
+import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
 import type { ResultsData } from './ResultsScene';
 
 const FALL_LIMIT = 700;    // distance de chute max sous le dernier checkpoint avant retour à celui-ci
@@ -19,7 +20,11 @@ const RUN_ID = 'run'; // le record porte sur le parcours complet
 const MAX_FRAME_MS = 250; // au-delà (onglet en arrière-plan, gros ralentissement), le retard n'est pas rattrapé
 
 /** État transmis d'une zone à la suivante : le chrono ne s'arrête qu'à la toute fin. */
-interface RunData { levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number }
+interface RunData {
+  levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number;
+  inputLogs?: string[];     // entrées enregistrées dans les zones déjà franchies
+  replay?: Recording;       // rediffusion : les entrées viennent de l'enregistrement, pas du clavier
+}
 
 const FONT = 'Arial Black, Arial';
 
@@ -48,6 +53,10 @@ export class GameScene extends Phaser.Scene {
   private ledges: CrumblingLedge[] = [];
   private accMs = 0;            // temps réel pas encore simulé
   private jumpLatch = false;    // appui sur saut vu entre deux pas : jamais perdu, même à 144 Hz
+  private recorder = new InputRecorder();
+  private inputLogs: string[] = [];
+  private replay: Recording | null = null;
+  private replayInput: InputPlayer | null = null;
   private deathY = 900;
   private phases!: Phases;
   private ropes!: Ropes;
@@ -63,6 +72,10 @@ export class GameScene extends Phaser.Scene {
     this.splits = data.splits ?? [];
     this.practice = data.practice ?? this.levelIndex > 0;
     this.firstLevel = data.firstLevel ?? this.levelIndex;
+    this.inputLogs = data.inputLogs ?? [];
+    this.recorder = new InputRecorder();
+    this.replay = data.replay ?? null;
+    this.replayInput = this.replay && new InputPlayer(this.replay.zones[this.levelIndex - this.firstLevel] ?? '');
   }
 
   create() {
@@ -156,7 +169,7 @@ export class GameScene extends Phaser.Scene {
     const small = { ...style, fontSize: '22px', strokeThickness: 5 };
     this.hud = this.add.text(24, 16, '', style).setScrollFactor(0).setDepth(10);
     const best = getBestTime(RUN_ID);
-    this.add.text(24, 68, this.practice ? 'Entraînement (pas de record)' : best ? `Record ${formatTime(best)}` : 'Pas encore de record', small)
+    this.add.text(24, 68, this.replay ? 'Rediffusion' : this.practice ? 'Entraînement (pas de record)' : best ? `Record ${formatTime(best)}` : 'Pas encore de record', small)
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
@@ -193,7 +206,14 @@ export class GameScene extends Phaser.Scene {
     this.accMs += Math.min(dt, MAX_FRAME_MS);
     while (this.accMs >= STEP_MS && !this.transitioning && !this.timer.finished) {
       this.accMs -= STEP_MS;
-      this.simStep({ ...held, jumpPressed: this.jumpLatch });
+      const input = this.replayInput ? this.replayInput.next() : { ...held, jumpPressed: this.jumpLatch };
+      if (!input) {      // entrées épuisées avant l'arrivée : l'enregistrement ne correspond pas à cette version du jeu
+        console.warn('Rediffusion interrompue : entrées épuisées avant l\'arrivée');
+        this.scene.start('Menu');
+        return;
+      }
+      this.recorder.push(input);
+      this.simStep(input);
       this.jumpLatch = false;
     }
 
@@ -301,6 +321,7 @@ export class GameScene extends Phaser.Scene {
     if (this.timer.state !== 'running' || this.transitioning) return;
     const total = this.timer.elapsedMs;
     const splits = [...this.splits, total];
+    const inputLogs = [...this.inputLogs, this.recorder.encode()];
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setAcceleration(0, 0);
 
     if (this.levelIndex < levels.length - 1) {              // zone suivante : le chrono continue
@@ -313,14 +334,17 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: 'Back.out' });
       this.time.delayedCall(1100, () => this.cameras.main.fadeOut(500, 0, 0, 0));
       this.cameras.main.once('camerafadeoutcomplete', () =>
-        this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice, firstLevel: this.firstLevel }));
+        this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice, firstLevel: this.firstLevel,
+          inputLogs, replay: this.replay ?? undefined }));
       return;
     }
 
     this.timer.stop();
     this.transitioning = true;
     sfx('finish');
-    const data: ResultsData = { splits, firstLevel: levels.length - splits.length, deaths: this.deaths, practice: this.practice };
+    const recording: Recording = { v: SIM_VERSION, firstLevel: this.firstLevel, zones: inputLogs, ticks: this.timer.ticks, deaths: this.deaths };
+    if (this.replay && this.replay.ticks !== recording.ticks) console.warn(`Rediffusion divergente : ${recording.ticks} pas au lieu de ${this.replay.ticks}`);
+    const data: ResultsData = { splits, firstLevel: this.firstLevel, deaths: this.deaths, practice: this.practice, recording, isReplay: !!this.replay };
     const t = this.add.text(640, 330, 'Arrivée !', {
       fontFamily: FONT, fontSize: '64px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 12,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
