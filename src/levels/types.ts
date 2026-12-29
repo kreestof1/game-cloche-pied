@@ -21,6 +21,7 @@ export type DecorType =
 export interface DecorDef {
   type: DecorType; x: number; y: number;
   text?: string;    // pour `sign`
+  touchText?: string; // pour `sign` : texte affiché à la place sur écran tactile
   front?: boolean;  // dessiné devant le joueur
   scale?: number;
 }

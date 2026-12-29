@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { touch } from './TouchControls';
 import type { DecorDef, LevelDef } from '../levels/types';
 
 const D_BACK = -10, D_FRONT = 8;
@@ -240,7 +241,7 @@ export function buildDecor(scene: Phaser.Scene, defs: DecorDef[]) {
       }
       case 'sign': {
         place('sign');
-        scene.add.text(d.x, d.y - 120 + 38 * scale, d.text ?? '', {
+        scene.add.text(d.x, d.y - 120 + 38 * scale, (touch.active && d.touchText) || (d.text ?? ''), {
           fontFamily: 'Arial Black, Arial', fontSize: '13px', color: '#3b2a18', align: 'center',
         }).setOrigin(0.5).setDepth(depth + 1);
         break;

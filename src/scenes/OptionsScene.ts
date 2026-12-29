@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { isGhostEnabled, toggleGhost } from '../systems/Ghost';
+import { touch } from '../systems/TouchControls';
 import { getVolume, isMuted, music, setVolume, sfx, toggleMute } from '../systems/Audio';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
@@ -41,7 +42,7 @@ export class OptionsScene extends Phaser.Scene {
     this.add.rectangle(0, 650, W, 70, 0x6fc46c).setOrigin(0).setStrokeStyle(6, 0x2a1f4d);
     this.add.rectangle(0, 0, W, 720, 0x140f2b, 0.45).setOrigin(0);
     this.add.text(W / 2, 92, 'Options', this.st(80, '#ffd23f')).setOrigin(0.5);
-    this.add.text(W / 2, 690, '↑/↓ : choisir · ←/→ : régler · Entrée : valider · Échap : retour', this.st(20)).setOrigin(0.5);
+    if (!touch.active) this.add.text(W / 2, 690, '↑/↓ : choisir · ←/→ : régler · Entrée : valider · Échap : retour', this.st(20)).setOrigin(0.5);
 
     const kb = this.input.keyboard!;
     const on = (ev: string, fn: () => void) => kb.on(`keydown-${ev}`, fn);
@@ -141,7 +142,7 @@ export class OptionsScene extends Phaser.Scene {
         const on = isGhostEnabled();
         add(this.add.text(W / 2 + 390, y, on ? 'Affiché' : 'Masqué', this.st(30, on ? '#7dff9a' : '#ff9a9a')).setOrigin(1, 0.5));
       } else if (row.id === 'reset') {
-        const msg = this.confirmReset ? 'Entrée pour confirmer' : this.resetDone ? 'Records effacés' : '';
+        const msg = this.confirmReset ? (touch.active ? 'Touche encore pour confirmer' : 'Entrée pour confirmer') : this.resetDone ? 'Records effacés' : '';
         if (msg) add(this.add.text(W / 2 + 390, y, msg, this.st(24, this.confirmReset ? '#ff9a9a' : '#7dff9a')).setOrigin(1, 0.5));
       }
     });
