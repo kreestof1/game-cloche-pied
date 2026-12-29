@@ -1,20 +1,22 @@
 import Phaser from 'phaser';
+import { isGhostEnabled, toggleGhost } from '../systems/Ghost';
 import { getVolume, isMuted, music, setVolume, sfx, toggleMute } from '../systems/Audio';
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 const W = 1280;
 const RECORD_PREFIX = 'cathedral-run:';   // records du parcours et des zones (voir BestTime)
 
-type Row = { id: 'music' | 'sfx' | 'mute' | 'reset' | 'back'; label: string };
+type Row = { id: 'music' | 'sfx' | 'mute' | 'ghost' | 'reset' | 'back'; label: string };
 const ROWS: Row[] = [
   { id: 'music', label: 'Musique' },
   { id: 'sfx', label: 'Effets sonores' },
   { id: 'mute', label: 'Son' },
+  { id: 'ghost', label: 'Fantôme du meilleur temps' },
   { id: 'reset', label: 'Effacer les records' },
   { id: 'back', label: 'Retour' },
 ];
 
-/** Options : volumes de la musique et des effets, son coupé, remise à zéro des records. */
+/** Options : volumes de la musique et des effets, son coupé, fantôme, remise à zéro des records. */
 export class OptionsScene extends Phaser.Scene {
   private sel = 0;
   private dyn: Phaser.GameObjects.GameObject[] = [];
@@ -68,6 +70,8 @@ export class OptionsScene extends Phaser.Scene {
       sfx('select');
     } else if (id === 'mute') {
       toggleMute(); sfx('select');
+    } else if (id === 'ghost') {
+      toggleGhost(); sfx('select');
     } else return;
     this.render();
   }
@@ -75,6 +79,7 @@ export class OptionsScene extends Phaser.Scene {
   private activate() {
     const id = ROWS[this.sel].id;
     if (id === 'mute') { toggleMute(); sfx('select'); }
+    else if (id === 'ghost') { toggleGhost(); sfx('select'); }
     else if (id === 'reset') {
       if (!this.confirmReset) {
         this.confirmReset = true; this.resetDone = false;
@@ -106,7 +111,7 @@ export class OptionsScene extends Phaser.Scene {
     for (const o of this.dyn) o.destroy();
     this.dyn = [];
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.dyn.push(o); return o; };
-    const top = 190, rowH = 78;
+    const top = 190, rowH = 72;
     add(this.add.rectangle(W / 2, top + (ROWS.length * rowH) / 2 - 10, 860, ROWS.length * rowH + 20, 0x2a1f4d, 0.92).setStrokeStyle(6, 0xffd23f));
 
     ROWS.forEach((row, i) => {
@@ -132,6 +137,9 @@ export class OptionsScene extends Phaser.Scene {
         add(this.add.text(x0 + w + 20, y, `${Math.round(v * 100)}%`, this.st(26, color)).setOrigin(0, 0.5));
       } else if (row.id === 'mute') {
         add(this.add.text(W / 2 + 390, y, isMuted() ? 'Coupé' : 'Activé', this.st(30, isMuted() ? '#ff9a9a' : '#7dff9a')).setOrigin(1, 0.5));
+      } else if (row.id === 'ghost') {
+        const on = isGhostEnabled();
+        add(this.add.text(W / 2 + 390, y, on ? 'Affiché' : 'Masqué', this.st(30, on ? '#7dff9a' : '#ff9a9a')).setOrigin(1, 0.5));
       } else if (row.id === 'reset') {
         const msg = this.confirmReset ? 'Entrée pour confirmer' : this.resetDone ? 'Records effacés' : '';
         if (msg) add(this.add.text(W / 2 + 390, y, msg, this.st(24, this.confirmReset ? '#ff9a9a' : '#7dff9a')).setOrigin(1, 0.5));
