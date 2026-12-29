@@ -25,6 +25,12 @@ export class RunTimer {
   tick() { if (this.state === 'running') this.ticks++; }
 }
 
+/** Écart en pas, en secondes signées : « −0.42 s », « +1.30 s ». */
+export function formatDelta(ticks: number): string {
+  const sign = ticks < 0 ? '−' : ticks > 0 ? '+' : '±';
+  return `${sign}${(Math.abs(ticks) * STEP_MS / 1000).toFixed(2)} s`;
+}
+
 export function formatTime(ms: number): string {
   const total = Math.floor(ms);
   const m = Math.floor(total / 60000);
