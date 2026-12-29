@@ -99,6 +99,8 @@ class TouchControls {
 
   private paint() {
     this.root.dataset.view = this.touch ? this.view : 'hidden';
+    document.body.dataset.view = this.view;                 // lus par le style de ScreenMode
+    document.body.classList.toggle('touch', this.touch);
     this.leftBtn.classList.toggle('on', this.left);
     this.rightBtn.classList.toggle('on', this.right);
     this.jump.classList.toggle('on', this.jumpHeld);

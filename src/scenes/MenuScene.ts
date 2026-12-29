@@ -93,7 +93,7 @@ export class MenuScene extends Phaser.Scene {
     this.subtitle.setVisible(!zones);
     this.hint.setText(touch.active ? '' : zones
       ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
-      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · N : son');
+      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · F : plein écran · N : son');
     this.render();
   }
 
@@ -104,7 +104,15 @@ export class MenuScene extends Phaser.Scene {
 
     if (this.mode === 'main') {
       MAIN_ITEMS.forEach((label, i) => {
-        const y = 424 + i * 46, on = i === this.sel;
+        const on = i === this.sel;
+        if (touch.active) {       // au doigt : quatre gros boutons, deux par ligne
+          const x = W / 2 + (i % 2 ? 145 : -145), y = 444 + Math.floor(i / 2) * 88;
+          add(this.add.rectangle(x, y, 276, 76, 0x2a1f4d, 0.92).setStrokeStyle(5, i === 0 ? 0xffd23f : 0xa99fd6).setInteractive())
+            .on('pointerdown', () => { this.sel = i; this.confirm(); });
+          add(this.add.text(x, y, label, this.st(30, i === 0 ? '#ffd23f' : '#ffffff')).setOrigin(0.5));
+          return;
+        }
+        const y = 424 + i * 46;
         const t = add(this.add.text(W / 2, y, (on ? '▶ ' : '') + label + (on ? ' ◀' : ''), this.st(on ? 40 : 34, on ? '#ffd23f' : '#ffffff'))
           .setOrigin(0.5).setInteractive({ useHandCursor: true }));
         t.on('pointerover', () => { if (this.sel !== i) { this.sel = i; sfx('pause'); this.render(); } });
@@ -129,7 +137,7 @@ export class MenuScene extends Phaser.Scene {
       hit.on('pointerdown', () => { this.sel = i; this.confirm(); });
       add(this.add.text(W / 2 - 360, y, `${i + 1}`, this.st(34, on ? '#ffd23f' : '#a99fd6')).setOrigin(0.5));
       add(this.add.text(W / 2 - 310, y - 8, lvl.name, this.st(on ? 32 : 28, on ? '#ffd23f' : '#ffffff')).setOrigin(0, 0.5));
-      add(this.add.text(W / 2 - 310, y + 19, i === 0 ? 'Course complète · record' : 'Entraînement · pas de record', this.st(14, '#a99fd6')).setOrigin(0, 0.5));
+      add(this.add.text(W / 2 - 310, y + 19, i === 0 ? 'Course complète · record' : 'Entraînement · pas de record', this.st(17, '#a99fd6')).setOrigin(0, 0.5));
       add(this.add.text(W / 2 + 370, y, bestZone !== null ? formatTime(bestZone) : '--:--.---', this.st(26, bestZone !== null ? '#d9d2f0' : '#6f679a')).setOrigin(1, 0.5));
     });
     add(this.add.text(W / 2 + 370, top + 14, 'Meilleur', this.st(16, '#a99fd6')).setOrigin(1, 0.5));

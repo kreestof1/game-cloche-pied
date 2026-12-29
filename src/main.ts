@@ -7,10 +7,12 @@ import { OptionsScene } from './scenes/OptionsScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { touch } from './systems/TouchControls';
+import { screenMode } from './systems/ScreenMode';
 import { SIM_HZ } from './systems/RunTimer';
 
 installAudio();
 touch.install();
+screenMode.install();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
