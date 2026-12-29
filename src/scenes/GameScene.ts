@@ -13,6 +13,7 @@ import { music, sfx, toggleMute } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
 import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost } from '../systems/Ghost';
+import { screenMode } from '../systems/ScreenMode';
 import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
 
@@ -189,7 +190,7 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
-    if (!touch.active) this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · N : son',
+    if (!touch.active) this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · F : plein écran · N : son',
       { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
@@ -209,6 +210,8 @@ export class GameScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(k.ENTER) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.restartRun();
       return;
     }
+
+    if (screenMode.rotatePrompt) { this.setPaused(true); return; }   // appareil en portrait : la course attend
 
     const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
     if (jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x))) this.jumpLatch = true;
@@ -319,18 +322,21 @@ export class GameScene extends Phaser.Scene {
     add(this.add.rectangle(0, 0, 1280, 720, 0x140f2b, 0.72).setOrigin(0).setScrollFactor(0).setDepth(50));
     const t = (y: number, txt: string, size: number, color?: string) =>
       add(this.add.text(640, y, txt, st(size, color)).setOrigin(0.5).setScrollFactor(0).setDepth(51));
-    t(220, 'Pause', 110, '#ffd23f');
-    t(340, `Chrono : ${formatTime(this.timer.elapsedMs)}`, 40);
+    const big = touch.active;      // au doigt : lignes plus hautes et plus espacées
+    t(big ? 130 : 220, 'Pause', 110, '#ffd23f');
+    t(big ? 240 : 340, `Chrono : ${formatTime(this.timer.elapsedMs)}`, 40);
     // Chaque ligne se touche ou se clique ; les raccourcis ne sont rappelés qu'au clavier
-    const item = (y: number, key: string, label: string, size: number, action: () => void, color?: string) => {
-      t(y, touch.active ? label : `${key} : ${label.toLowerCase()}`, size, color);
-      add(this.add.rectangle(640, y, 560, 52, 0xffffff, 0.001).setScrollFactor(0).setDepth(52).setInteractive({ useHandCursor: true }))
+    const item = (row: number, key: string, label: string, size: number, action: () => void, color?: string) => {
+      const y = big ? 340 + row * 88 : 432 + row * 58;
+      if (big) add(this.add.rectangle(640, y, 560, 76, 0x2a1f4d).setStrokeStyle(5, 0xa99fd6).setScrollFactor(0).setDepth(51));
+      t(y, big ? label : `${key} : ${label.toLowerCase()}`, size, color);
+      add(this.add.rectangle(640, y, 560, big ? 82 : 52, 0xffffff, 0.001).setScrollFactor(0).setDepth(52).setInteractive({ useHandCursor: true }))
         .on('pointerdown', action);
     };
-    item(432, 'Échap', 'Reprendre', 34, () => this.setPaused(false));
-    item(490, 'R', 'Recommencer la course', 34, () => this.leavePause('restart'));
-    item(548, 'M', 'Menu principal', 34, () => this.leavePause('menu'));
-    item(606, 'N', 'Couper / rétablir le son', 26, () => { toggleMute(); }, '#d9d2f0');
+    item(0, 'Échap', 'Reprendre', 34, () => this.setPaused(false));
+    item(1, 'R', 'Recommencer la course', 34, () => this.leavePause('restart'));
+    item(2, 'M', 'Menu principal', 34, () => this.leavePause('menu'));
+    item(3, 'N', 'Couper / rétablir le son', 26, () => { toggleMute(); }, '#d9d2f0');
   }
 
   private leavePause(to: 'restart' | 'menu') {
