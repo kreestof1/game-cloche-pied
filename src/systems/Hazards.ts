@@ -20,7 +20,7 @@ interface Flame {
 type UpdraftDef = Extract<HazardDef, { type: 'updraft' }>;
 type NotesDef = Extract<HazardDef, { type: 'notes' }>;
 type GustDef = Extract<HazardDef, { type: 'gust' }>;
-const GUST_PUSH = 2600;   // accélération horizontale (px/s²)
+const GUST_PUSH = 1200;   // accélération horizontale (px/s²) ; doit rester nettement sous PLAYER.airAccel, sinon on ne peut plus avancer face au vent
 const UPDRAFT_WARN_MS = 450;
 const UPDRAFT_RISE = -480;   // vitesse ascensionnelle visée dans la colonne d'air (px/s)
 
@@ -281,7 +281,11 @@ export class MovingPlatform {
     this.image = scene.physics.add.image(t.x, t.y + (this.bell ? BELL_DY : 0), this.bell ? 'bellSwing' : 'lift').setDepth(1).setImmovable(true);
     const body = this.image.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
-    if (this.bell) body.setSize(128, 32).setOffset(0, 0);
+    if (this.bell) {
+      body.setSize(128, 32).setOffset(0, 0);
+      // Traversable par le dessous et les côtés : une cloche qui passe au-dessus du joueur ne coupe pas son saut
+      body.checkCollision.down = body.checkCollision.left = body.checkCollision.right = false;
+    }
     this.image.setData('mover', this);
     if (p.swing) {   // point d'attache + chaînes
       const g = scene.add.graphics().setDepth(2);
