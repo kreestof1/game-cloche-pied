@@ -45,10 +45,16 @@ export interface RopeDef { x: number; y: number; length: number; amplitude: numb
 
 export interface CheckpointDef { x: number; y: number } // y = sol
 
+export type MedalTier = 'bronze' | 'silver' | 'gold' | 'dev';
+
+/** Temps à atteindre pour chaque médaille, en secondes. `dev` (temps du développeur) : seulement s'il a été réellement joué. */
+export interface MedalTimes { bronze: number; silver: number; gold: number; dev?: number }
+
 export interface LevelDef {
   id: string;
   name: string;
   theme?: Theme;
+  medals: MedalTimes;
   /** Cycle de lumière : une couleur à la fois est « éclairée » pendant `interval` ms. */
   phases?: { order: PhaseColor[]; interval: number };
   width: number;

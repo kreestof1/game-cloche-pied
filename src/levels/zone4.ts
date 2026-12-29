@@ -9,6 +9,7 @@ export const zone4: LevelDef = {
   id: 'zone4',
   name: 'Les Orgues',
   theme: 'organ',
+  medals: { bronze: 50, silver: 32, gold: 24 },   // provisoires : à ajuster sur des temps réels
   width: 5340,
   spawn: { x: 100, y: 520 },
   finish: { x: 5085, y: 120, w: 70, h: 220 },

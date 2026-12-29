@@ -9,6 +9,7 @@ export const zone3: LevelDef = {
   id: 'zone3',
   name: 'Les Vitraux',
   theme: 'vitrail',
+  medals: { bronze: 50, silver: 33, gold: 25 },   // provisoires : à ajuster sur des temps réels
   width: 5800,
   spawn: { x: 100, y: 520 },
   finish: { x: 5615, y: 240, w: 70, h: 220 },

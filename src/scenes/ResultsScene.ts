@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { music, sfx } from '../systems/Audio';
 import { levels } from '../levels';
 import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '../systems/BestTime';
+import { medalFor, medalTexture } from '../systems/Medals';
 import { formatTime } from '../systems/RunTimer';
 import { touch } from '../systems/TouchControls';
 import type { Recording } from '../systems/Replay';
@@ -33,7 +34,7 @@ export class ResultsScene extends Phaser.Scene {
       const lvl = levels[data.firstLevel + i];
       const prev = getBestZoneTime(lvl.id);
       const isBest = !noRecord && saveBestZoneTime(lvl.id, t);
-      return { name: lvl.name, time: t, prev, isBest };
+      return { name: lvl.name, time: t, prev, isBest, medal: medalFor(lvl, t) };
     });
     const isRecord = !noRecord && saveBestTime('run', total);
     const best = getBestTime('run');
@@ -61,7 +62,7 @@ export class ResultsScene extends Phaser.Scene {
     this.add.text(right - 190, top + 26, 'Temps', st(20, '#a99fd6', 3)).setOrigin(1, 0.5);
     this.add.text(right, top + 26, 'Meilleur', st(20, '#a99fd6', 3)).setOrigin(1, 0.5);
 
-    const lines: Phaser.GameObjects.Text[][] = [];
+    const lines: (Phaser.GameObjects.Text | Phaser.GameObjects.Image)[][] = [];
     rows.forEach((r, i) => {
       const y = top + 72 + i * rowH;
       const bestVal = r.prev === null ? r.time : Math.min(r.prev, r.time);
@@ -69,11 +70,12 @@ export class ResultsScene extends Phaser.Scene {
       const cmp = noRecord ? '' : r.isBest
         ? (r.prev === null ? '★ nouveau' : `★ ${(delta! / 1000).toFixed(2)} s`)
         : delta === 0 ? '= égalé' : `+${(delta! / 1000).toFixed(2)} s`;
-      const line = [
+      const line: (Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] = [
         this.add.text(left, y, `${data.firstLevel + i + 1}. ${r.name}`, st(28)).setOrigin(0, 0.5),
         this.add.text(right - 190, y, formatTime(r.time), st(28, r.isBest ? '#7dff9a' : '#ffffff')).setOrigin(1, 0.5),
         this.add.text(right, y, data.practice ? '—' : formatTime(bestVal), st(24, '#d9d2f0', 4)).setOrigin(1, 0.5),
       ];
+      if (r.medal) line.push(this.add.image(right - 390, y, medalTexture(r.medal)).setScale(0.95));
       if (cmp) line.push(this.add.text(right - 190, y + 22, cmp, st(15, r.isBest ? '#7dff9a' : '#ff9a9a', 3)).setOrigin(1, 0.5));
       lines.push(line);
     });
