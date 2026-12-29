@@ -9,8 +9,11 @@ const KEY = 'cathedral-run:ghost:';          // même préfixe que les records :
 const ENABLED_KEY = 'cloche-pied:ghost';
 const ZERO = 80, MAX_DELTA = 45;             // un écart de -45 à +45 px tient sur un caractère imprimable
 
-/** `ticks` : durée du parcours ou de la zone. `tracks` : une trajectoire par zone. */
-interface GhostData { v: number; ticks: number; tracks: string[] }
+/** Passage à chaque cloche d'une zone, en pas depuis l'entrée dans la zone (null : cloche manquée). */
+export type Marks = (number | null)[];
+
+/** `ticks` : durée du parcours ou de la zone. `tracks`, `marks` : une trajectoire et ses temps de passage par zone. */
+interface GhostData { v: number; ticks: number; tracks: string[]; marks?: Marks[] }
 
 /** Masqué par défaut : à activer dans les Options. Les trajectoires sont enregistrées dans tous les cas. */
 export const isGhostEnabled = () => localStorage.getItem(ENABLED_KEY) === '1';
@@ -25,10 +28,10 @@ export function loadGhost(id: string): GhostData | null {
 }
 
 /** Garde cette course comme fantôme si elle est plus rapide que l'actuel. */
-export function saveGhost(id: string, ticks: number, tracks: string[]) {
+export function saveGhost(id: string, ticks: number, tracks: string[], marks: Marks[]) {
   const prev = loadGhost(id);
   if (prev && prev.ticks <= ticks) return;
-  try { localStorage.setItem(KEY + id, JSON.stringify({ v: SIM_VERSION, ticks, tracks })); }
+  try { localStorage.setItem(KEY + id, JSON.stringify({ v: SIM_VERSION, ticks, tracks, marks })); }
   catch { /* stockage plein ou bloqué : tant pis pour le fantôme, la course continue */ }
 }
 

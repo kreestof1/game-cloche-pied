@@ -8,11 +8,12 @@ import { Hazards, CrumblingLedge, MovingPlatform } from '../systems/Hazards';
 import { Ropes } from '../systems/Ropes';
 import { Phases } from '../systems/Phases';
 import { Checkpoints } from '../systems/Checkpoints';
-import { RunTimer, formatTime, STEP_MS } from '../systems/RunTimer';
+import { RunTimer, formatDelta, formatTime, STEP_MS } from '../systems/RunTimer';
 import { music, sfx, toggleMute } from '../systems/Audio';
 import { getBestTime } from '../systems/BestTime';
 import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
-import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost } from '../systems/Ghost';
+import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost, type Marks } from '../systems/Ghost';
+import { Splits } from '../systems/Splits';
 import { screenMode } from '../systems/ScreenMode';
 import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
@@ -27,6 +28,7 @@ interface RunData {
   levelIndex?: number; elapsedMs?: number; deaths?: number; splits?: number[]; practice?: boolean; firstLevel?: number;
   inputLogs?: string[];     // entrées enregistrées dans les zones déjà franchies
   ghostTracks?: string[];   // trajectoires des zones déjà franchies
+  splitMarks?: Marks[];     // passages aux cloches des zones déjà franchies
   replay?: Recording;       // rediffusion : les entrées viennent de l'enregistrement, pas du clavier
 }
 
@@ -64,6 +66,8 @@ export class GameScene extends Phaser.Scene {
   private ghost: Ghost | null = null;
   private ghostRecorder = new GhostRecorder();
   private ghostTracks: string[] = [];
+  private splitMarks: Marks[] = [];
+  private liveSplits: Splits | null = null;   // écarts avec le meilleur parcours (pas en rediffusion)
   private zoneStartTicks = 0;   // chrono à l'entrée dans la zone
   private deathY = 900;
   private phases!: Phases;
@@ -83,6 +87,7 @@ export class GameScene extends Phaser.Scene {
     this.inputLogs = data.inputLogs ?? [];
     this.recorder = new InputRecorder();
     this.ghostTracks = data.ghostTracks ?? [];
+    this.splitMarks = data.splitMarks ?? [];
     this.ghostRecorder = new GhostRecorder();
     this.replay = data.replay ?? null;
     this.replayInput = this.replay && new InputPlayer(this.replay.zones[this.levelIndex - this.firstLevel] ?? '');
@@ -156,6 +161,7 @@ export class GameScene extends Phaser.Scene {
     const track = this.replay || !isGhostEnabled() ? undefined
       : (this.practice ? undefined : loadGhost(RUN_ID)?.tracks[this.levelIndex]) ?? loadGhost(L.id)?.tracks[0];
     this.ghost = track ? new Ghost(this, track) : null;
+    this.liveSplits = this.replay ? null : new Splits(L, this.levelIndex, this.zoneStartTicks, this.practice ? null : RUN_ID);
     this.physics.add.collider(this.player, ground);
     this.physics.add.collider(this.player, crumbling, (_pl, tile) => {
       if (this.player.body!.touching.down) (tile as Phaser.GameObjects.TileSprite).getData('ledge').step();
@@ -165,7 +171,10 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.movers) this.physics.add.collider(this.player, m.image);
     this.ropes = new Ropes(this, L);
     this.hazards = new Hazards(this, L);
-    this.checkpoints = new Checkpoints(this, L, () => { sfx('checkpoint'); this.toast('Checkpoint !'); });
+    this.checkpoints = new Checkpoints(this, L, i => {
+      sfx('checkpoint');
+      this.toast('Checkpoint !', this.liveSplits?.pass(i, this.timer.ticks - this.zoneStartTicks) ?? null);
+    });
     this.physics.add.overlap(this.player, goal, () => this.finish());
 
     this.cameras.main.setBounds(0, 0, L.width, H).startFollow(this.player, true, 0.12, 0.12);
@@ -297,11 +306,21 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(r.x, r.y);
   }
 
-  private toast(msg: string) {
+  /** Message bref en haut de l'écran, avec l'écart au meilleur parcours s'il est connu. */
+  private toast(msg: string, delta: number | null) {
     const t = this.add.text(640, 150, `${msg}  ${formatTime(this.timer.elapsedMs)}`, {
       fontFamily: FONT, fontSize: '30px', color: '#ffcc33', stroke: '#2a1f4d', strokeThickness: 7,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(15);
-    this.tweens.add({ targets: t, alpha: 0, y: 120, delay: 1200, duration: 600, onComplete: () => t.destroy() });
+    const texts = [t];
+    if (delta !== null) texts.push(this.deltaText(194, delta));
+    this.tweens.add({ targets: texts, alpha: 0, y: '-=30', delay: 1200, duration: 600, onComplete: () => texts.forEach(o => o.destroy()) });
+  }
+
+  /** Écart au meilleur parcours : vert en avance, rouge en retard. */
+  private deltaText(y: number, delta: number) {
+    return this.add.text(640, y, formatDelta(delta), {
+      fontFamily: FONT, fontSize: '40px', color: delta < 0 ? '#7dff9a' : delta > 0 ? '#ff9a9a' : '#ffffff', stroke: '#2a1f4d', strokeThickness: 9,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
   }
 
   /** Pause : fige physique, tweens et timers (le chrono ne tourne plus car update() est court-circuité). */
@@ -361,9 +380,13 @@ export class GameScene extends Phaser.Scene {
     const splits = [...this.splits, total];
     const inputLogs = [...this.inputLogs, this.recorder.encode()];
     const track = this.ghostRecorder.encode(), ghostTracks = [...this.ghostTracks, track];
+    const zoneTicks = this.timer.ticks - this.zoneStartTicks;
+    const marks = this.liveSplits?.marks ?? [], splitMarks = [...this.splitMarks, marks];
+    const delta = this.liveSplits?.finish(zoneTicks) ?? null;
+    if (delta !== null) this.deltaText(430, delta);
     if (!this.replay) {
-      saveGhost(this.level.id, this.timer.ticks - this.zoneStartTicks, [track]);
-      if (!this.practice && this.levelIndex === levels.length - 1) saveGhost(RUN_ID, this.timer.ticks, ghostTracks);
+      saveGhost(this.level.id, zoneTicks, [track], [marks]);
+      if (!this.practice && this.levelIndex === levels.length - 1) saveGhost(RUN_ID, this.timer.ticks, ghostTracks, splitMarks);
     }
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setAcceleration(0, 0);
 
@@ -378,7 +401,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(1100, () => this.cameras.main.fadeOut(500, 0, 0, 0));
       this.cameras.main.once('camerafadeoutcomplete', () =>
         this.scene.restart({ levelIndex: this.levelIndex + 1, elapsedMs: total, deaths: this.deaths, splits, practice: this.practice, firstLevel: this.firstLevel,
-          inputLogs, ghostTracks, replay: this.replay ?? undefined }));
+          inputLogs, ghostTracks, splitMarks, replay: this.replay ?? undefined }));
       return;
     }
 

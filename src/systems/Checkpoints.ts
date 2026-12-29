@@ -3,6 +3,10 @@ import type { LevelDef } from '../levels/types';
 
 interface Bell { x: number; y: number; bell: Phaser.GameObjects.Image }
 
+/** Première cloche au-delà de `index` à portée de (px, py), ou -1. */
+export const firstReached = (bells: readonly { x: number; y: number }[], index: number, px: number, py: number) =>
+  bells.findIndex((b, i) => i > index && Math.abs(px - b.x) < 44 && py > b.y - 140 && py < b.y + 30);
+
 /** Cloches de checkpoint : on en sonne une en passant devant, on y revient après une mort. */
 export class Checkpoints {
   private bells: Bell[] = [];
@@ -22,9 +26,7 @@ export class Checkpoints {
   get respawn() { return this.spawn; }
 
   update(px: number, py: number) {
-    this.bells.forEach((b, i) => {
-      if (i > this.index && Math.abs(px - b.x) < 44 && py > b.y - 140 && py < b.y + 30) this.activate(i);
-    });
+    for (let i; (i = firstReached(this.bells, this.index, px, py)) >= 0;) this.activate(i);
   }
 
   private activate(i: number) {
