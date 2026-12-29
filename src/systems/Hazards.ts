@@ -204,8 +204,10 @@ export class CrumblingLedge {
   private gfx: Phaser.GameObjects.Graphics;
   private state: 'idle' | 'shaking' | 'fallen' = 'idle';
   private glass: boolean;
+  private nextAt = 0;   // instant (temps de simulation) de la prochaine transition d'état
 
-  constructor(private scene: Phaser.Scene, private p: PlatformDef) {
+  /** `now` : temps de simulation en ms (pas l'horloge de la scène, pour rester déterministe). */
+  constructor(private scene: Phaser.Scene, private p: PlatformDef, private now: () => number) {
     const h = 32;
     this.glass = p.style === 'glass';
     this.tile = scene.add.tileSprite(p.x + p.w / 2, p.y + h / 2, p.w, h, this.glass ? 'glass_clear' : p.style === 'wood' ? 'plank' : 'brick').setDepth(1);
@@ -227,7 +229,13 @@ export class CrumblingLedge {
     this.state = 'shaking';
     const delay = this.glass ? 320 : 450;
     this.scene.tweens.add({ targets: [this.tile, this.gfx], x: '+=3', duration: 45, yoyo: true, repeat: Math.round(delay / 90) - 1 });
-    this.scene.time.delayedCall(delay, () => this.collapse());
+    this.nextAt = this.now() + delay;
+  }
+
+  /** À appeler à chaque pas de simulation. */
+  update() {
+    if (this.state === 'idle' || this.now() < this.nextAt) return;
+    if (this.state === 'shaking') this.collapse(); else this.restore();
   }
 
   private collapse() {
@@ -247,7 +255,7 @@ export class CrumblingLedge {
     } else {
       this.scene.tweens.add({ targets: [this.tile, this.gfx], y: '+=180', alpha: 0, duration: 380, ease: 'Quad.in' });
     }
-    this.scene.time.delayedCall(2800, () => this.restore());
+    this.nextAt = this.now() + 2800;
   }
 
   private restore() {

@@ -27,7 +27,7 @@ Jeu de plateforme 2D (par Kreestof, Jalex Consulting) en **style cartoon** se d�
 ## Conventions
 - Code et identifiants en anglais ; commentaires et docs en français.
 - Logique de niveau pilotée par les données (`src/levels/`), pas codée en dur dans les scènes.
-- Le chrono doit être précis et déterministe : utiliser le temps de la scène, pas `Date.now()` pour la logique de jeu.
+- Le chrono doit être précis et déterministe : toute la logique de jeu (physique, contrôles, pièges, chrono) avance par **pas fixes** de 1/60 s (`STEP_MS` dans `RunTimer.ts`, `simStep()` dans `GameScene`, physique Arcade pilotée à la main via `world.singleStep()`). Le gameplay utilise `simMs` / `STEP_MS`, jamais le `dt` des images, `Date.now()` ni l'horloge de la scène (`time.delayedCall`, tweens), réservés au visuel. Mêmes entrées par pas = même résultat, quelle que soit la fréquence de l'écran.
 - Contrôles réactifs d'abord (coyote time, input buffering, saut variable) : le « feel » prime pour un jeu de speedrun.
 - Pour téléporter un corps physique (respawn…), utiliser `body.reset(x, y)` et jamais `setPosition()` seul : sinon le joueur traverse le sol (bug vécu au respawn).
 - Graphismes cartoon : contours épais, couleurs saturées, formes arrondies. Les placeholders générés dans `BootScene` sont temporaires.
