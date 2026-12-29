@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { levels } from '../levels';
 import { music, sfx } from '../systems/Audio';
 import { getBestTime, getBestZoneTime } from '../systems/BestTime';
+import { MEDAL_NAMES, medalFor, medalTexture, nextMedal } from '../systems/Medals';
 import { touch } from '../systems/TouchControls';
 import { formatTime } from '../systems/RunTimer';
 
@@ -137,9 +138,13 @@ export class MenuScene extends Phaser.Scene {
       hit.on('pointerdown', () => { this.sel = i; this.confirm(); });
       add(this.add.text(W / 2 - 360, y, `${i + 1}`, this.st(34, on ? '#ffd23f' : '#a99fd6')).setOrigin(0.5));
       add(this.add.text(W / 2 - 310, y - 8, lvl.name, this.st(on ? 32 : 28, on ? '#ffd23f' : '#ffffff')).setOrigin(0, 0.5));
-      add(this.add.text(W / 2 - 310, y + 19, i === 0 ? 'Course complète · record' : 'Entraînement · pas de record', this.st(17, '#a99fd6')).setOrigin(0, 0.5));
+      const medal = medalFor(lvl, bestZone), next = nextMedal(lvl, bestZone);
+      const goal = next ? ` · ${MEDAL_NAMES[next.tier]} à ${formatTime(next.ms)}` : '';
+      add(this.add.text(W / 2 - 310, y + 19, (i === 0 ? 'Course complète' : 'Entraînement') + goal, this.st(17, '#a99fd6')).setOrigin(0, 0.5));
+      if (medal) add(this.add.image(W / 2 + 180, y, medalTexture(medal)));
       add(this.add.text(W / 2 + 370, y, bestZone !== null ? formatTime(bestZone) : '--:--.---', this.st(26, bestZone !== null ? '#d9d2f0' : '#6f679a')).setOrigin(1, 0.5));
     });
+    add(this.add.text(W / 2 - 310, top + 14, 'Temps et médailles se gagnent en course complète', this.st(16, '#a99fd6')).setOrigin(0, 0.5));
     add(this.add.text(W / 2 + 370, top + 14, 'Meilleur', this.st(16, '#a99fd6')).setOrigin(1, 0.5));
   }
 

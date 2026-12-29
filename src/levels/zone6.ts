@@ -9,6 +9,7 @@ export const zone6: LevelDef = {
   id: 'zone6',
   name: 'Le Clocher',
   theme: 'tower',
+  medals: { bronze: 75, silver: 46, gold: 34 },   // provisoires : à ajuster sur des temps réels
   width: 1280,
   height: 2880,
   spawn: { x: 150, y: 2720 },

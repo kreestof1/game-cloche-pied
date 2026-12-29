@@ -431,6 +431,23 @@ export function generateTextures(scene: Phaser.Scene) {
 
   // ---------- Zone 5 : la charpente ----------
   const TIMBER = 0x8a5a3c, TIMBER_DARK = 0x5e3d28, TIMBER_LIGHT = 0xb8814f;
+  // ---------- Médailles ----------
+  const medals: [string, number, number, number][] = [
+    ['bronze', 0xd98a4e, 0xf2b98a, BLUE], ['silver', 0xc3cbe0, 0xf2f5ff, BLUE], ['gold', GOLD, 0xfff0a8, RED], ['dev', 0x7ce0e8, 0xe2fdff, 0x9b5fd0],
+  ];
+  for (const [tier, color, light, ribbon] of medals) {
+    make(scene, `medal-${tier}`, 40, 48, g => {
+      poly(g, ribbon, [[7, 2], [18, 2], [25, 20], [14, 22]], 3);
+      poly(g, ribbon, [[33, 2], [22, 2], [15, 20], [26, 22]], 3);
+      circle(g, color, 20, 31, 14, 3.5);
+      const star = Array.from({ length: 10 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.8 : 9;
+        return [20 + r * Math.cos(a), 31 + r * Math.sin(a)];
+      });
+      poly(g, light, star, 0);
+    });
+  }
+
   make(scene, 'ropeKnot', 34, 34, g => {
     circle(g, 0xd9a866, 17, 17, 12, 4);
     g.lineStyle(2, 0x8a5a3c, 1).strokeCircle(17, 17, 7).lineBetween(8, 12, 26, 22).lineBetween(8, 22, 26, 12);

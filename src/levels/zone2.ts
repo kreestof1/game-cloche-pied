@@ -8,6 +8,7 @@ export const zone2: LevelDef = {
   id: 'zone2',
   name: 'La Nef',
   theme: 'nave',
+  medals: { bronze: 45, silver: 29, gold: 22 },   // provisoires : à ajuster sur des temps réels
   width: 5400,
   spawn: { x: 100, y: 560 },
   finish: { x: 5245, y: 240, w: 70, h: 220 },

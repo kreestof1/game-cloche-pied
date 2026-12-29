@@ -8,6 +8,7 @@ export const zone5: LevelDef = {
   id: 'zone5',
   name: 'La Charpente',
   theme: 'attic',
+  medals: { bronze: 55, silver: 34, gold: 25 },   // provisoires : à ajuster sur des temps réels
   width: 5650,
   spawn: { x: 100, y: 520 },
   finish: { x: 5425, y: 300, w: 70, h: 220 },

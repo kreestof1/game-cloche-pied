@@ -8,6 +8,7 @@ import type { LevelDef } from './types';
 export const zone1: LevelDef = {
   id: 'zone1',
   name: 'Le Parvis',
+  medals: { bronze: 35, silver: 22, gold: 17 },   // provisoires : à ajuster sur des temps réels
   width: 4500,
   spawn: { x: 100, y: 560 },
   finish: { x: 4265, y: 360, w: 70, h: 220 },
