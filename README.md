@@ -55,6 +55,8 @@ Autres commandes :
 
 - `npm run build` : typecheck et build de production dans `dist/`
 - `npm run typecheck` : vérification TypeScript seule
+- `npm test` : rejoue une course de référence par zone et vérifie le chrono au pas près, puis teste la manette (Chrome doit être installé)
+- `npm run test:record` : régénère les courses de référence après un changement voulu du gameplay
 
 ## Outils de dev
 
