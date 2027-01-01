@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { levels } from '../levels';
-import { music, sfx } from '../systems/Audio';
+import { isAudioBlocked, music, sfx } from '../systems/Audio';
 import { getBestTime, getBestZoneTime } from '../systems/BestTime';
 import { MEDAL_NAMES, medalFor, medalTexture, nextMedal } from '../systems/Medals';
+import { pad } from '../systems/Gamepad';
 import { touch } from '../systems/TouchControls';
 import { formatTime } from '../systems/RunTimer';
 
@@ -70,6 +71,15 @@ export class MenuScene extends Phaser.Scene {
     on('SPACE', () => this.confirm());
     on('ESC', () => { if (this.mode === 'zones') this.setMode('main'); });
     on('BACKSPACE', () => { if (this.mode === 'zones') this.setMode('main'); });
+    pad.bind(this, {
+      up: () => this.move(-1), down: () => this.move(1),
+      confirm: () => this.confirm(), pause: () => this.confirm(),
+      back: () => { if (this.mode === 'zones') { sfx('select'); this.setMode('main'); } },
+      device: () => {
+        this.setHint(); this.render();
+        this.time.delayedCall(400, () => this.setHint());   // le temps de savoir si le son a pu démarrer
+      },
+    });
 
     this.setMode('main');
   }
@@ -92,10 +102,18 @@ export class MenuScene extends Phaser.Scene {
     this.title.setFontSize(zones ? 72 : 128).setStroke('#2a1f4d', zones ? 10 : 16);
     this.bell.setVisible(!zones);
     this.subtitle.setVisible(!zones);
-    this.hint.setText(touch.active ? '' : zones
-      ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
-      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · F : plein écran · N : son');
+    this.setHint();
     this.render();
+  }
+
+  private setHint() {
+    const zones = this.mode === 'zones', b = pad.names;
+    this.hint.setText(touch.active ? '' : pad.active
+      ? (zones ? `Stick ou croix : choisir · ${b.confirm} : jouer · ${b.back} : retour`
+        : `Stick ou croix : bouger · ${b.confirm} : sauter · ${b.restart} : recommencer · ${b.pause} : pause`)
+        + (isAudioBlocked() ? ' · Un clic ou une touche active le son' : '')
+      : zones ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
+      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · F : plein écran · N : son');
   }
 
   private render() {

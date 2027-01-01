@@ -22,6 +22,7 @@ export interface DecorDef {
   type: DecorType; x: number; y: number;
   text?: string;    // pour `sign`
   touchText?: string; // pour `sign` : texte affiché à la place sur écran tactile
+  padText?: string;   // idem à la manette ; {saut} = nom du bouton de saut
   front?: boolean;  // dessiné devant le joueur
   scale?: number;
 }

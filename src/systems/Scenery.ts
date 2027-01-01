@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { pad } from './Gamepad';
 import { touch } from './TouchControls';
 import type { DecorDef, LevelDef } from '../levels/types';
 
@@ -241,9 +242,11 @@ export function buildDecor(scene: Phaser.Scene, defs: DecorDef[]) {
       }
       case 'sign': {
         place('sign');
-        scene.add.text(d.x, d.y - 120 + 38 * scale, (touch.active && d.touchText) || (d.text ?? ''), {
+        const text = () => (touch.active && d.touchText) || (pad.active && d.padText?.replace('{saut}', pad.names.confirm)) || (d.text ?? '');
+        const label = scene.add.text(d.x, d.y - 120 + 38 * scale, text(), {
           fontFamily: 'Arial Black, Arial', fontSize: '13px', color: '#3b2a18', align: 'center',
         }).setOrigin(0.5).setDepth(depth + 1);
+        pad.bind(scene, { device: () => label.setText(text()) });
         break;
       }
       case 'portal': {

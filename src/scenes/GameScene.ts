@@ -16,6 +16,7 @@ import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost, type Marks 
 import { Splits } from '../systems/Splits';
 import { countStep, type Step } from '../systems/Stats';
 import { screenMode } from '../systems/ScreenMode';
+import { pad } from '../systems/Gamepad';
 import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
 
@@ -47,6 +48,8 @@ export class GameScene extends Phaser.Scene {
   private wasGrounded = false;
   private lastVy = 0;
   private pauseUi: Phaser.GameObjects.GameObject[] = [];
+  private pauseSel = 0;                 // ligne choisie à la manette
+  private pauseActions: (() => void)[] = [];
   private scenery!: Scenery;
   private player!: Player;
   private timer = new RunTimer();
@@ -190,6 +193,22 @@ export class GameScene extends Phaser.Scene {
     };
     kb.on('keydown-ESC', onEsc);
     touch.show(this.replay ? 'pauseOnly' : 'play', onEsc);
+    pad.release();                         // l'appui qui a lancé la course dans le menu ne fait pas sauter
+    const inPause = (fn: () => void) => () => { if (this.paused) fn(); };
+    const select = (d: number) => inPause(() => {
+      this.pauseSel = (this.pauseSel + d + this.pauseActions.length) % this.pauseActions.length;
+      sfx('pause');
+      this.drawPause();
+    });
+    pad.bind(this, {
+      pause: onEsc,
+      restart: () => { if (this.paused) this.leavePause('restart'); else this.restartRun(); },
+      up: select(-1), down: select(1),
+      confirm: inPause(() => this.pauseActions[this.pauseSel]()),
+      back: inPause(() => this.setPaused(false)),
+      device: () => { setHelp(); if (this.paused) this.drawPause(); },
+      lost: () => { if (!this.paused) onEsc(); },       // manette débranchée ou à plat : la course attend
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { kb.off('keydown-ESC', onEsc); touch.show('hidden'); });
     this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER,ESC,M') as Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -201,8 +220,11 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(10);
     this.add.text(24, 98, `Zone ${this.levelIndex + 1}/${levels.length} · ${L.name}`, { ...small, fontSize: '18px', color: '#ffe9a0' })
       .setScrollFactor(0).setDepth(10);
-    if (!touch.active) this.add.text(1256, 16, '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · F : plein écran · N : son',
-      { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
+    const help = this.add.text(1256, 16, '', { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
+    const setHelp = () => help.setText(touch.active ? '' : pad.active
+      ? `Stick ou croix : bouger · ${pad.names.confirm} : sauter · ${pad.names.restart} : recommencer · ${pad.names.pause} : pause`
+      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · F : plein écran · N : son');
+    setHelp();
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
     if (this.levelIndex > 0) this.count(`zone${this.levelIndex + 1}`);
@@ -231,10 +253,11 @@ export class GameScene extends Phaser.Scene {
     const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
     if (jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x))) this.jumpLatch = true;
     if (touch.takeJumpPress()) this.jumpLatch = true;
+    if (pad.takeJumpPress()) this.jumpLatch = true;
     const held = {
-      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown || touch.left,
-      right: k.RIGHT.isDown || k.D.isDown || touch.right,
-      jumpHeld: jumpKeys.some(x => x.isDown) || touch.jumpHeld,
+      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown || touch.left || pad.left,
+      right: k.RIGHT.isDown || k.D.isDown || touch.right || pad.right,
+      jumpHeld: jumpKeys.some(x => x.isDown) || touch.jumpHeld || pad.jumpHeld,
     };
 
     // Pas fixes de 1/60 s : 0, 1 ou plusieurs pas selon le temps écoulé depuis l'image précédente
@@ -336,15 +359,22 @@ export class GameScene extends Phaser.Scene {
   private setPaused(on: boolean) {
     this.paused = on;
     touch.release();
+    pad.release();
     touch.show(on ? 'hidden' : this.replay ? 'pauseOnly' : 'play');
     sfx(on ? 'pause' : 'resume');
     music.duck(on);
     if (on) this.physics.pause(); else this.physics.resume();
     this.tweens.timeScale = on ? 0 : 1;
     this.time.paused = on;
+    this.pauseSel = 0;
+    this.drawPause();
+  }
+
+  private drawPause() {
     for (const o of this.pauseUi) o.destroy();
     this.pauseUi = [];
-    if (!on) return;
+    this.pauseActions = [];
+    if (!this.paused) return;
     const st = (size: number, color = '#fff') => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#2a1f4d', strokeThickness: Math.round(size / 5) });
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.pauseUi.push(o); return o; };
     add(this.add.rectangle(0, 0, 1280, 720, 0x140f2b, 0.72).setOrigin(0).setScrollFactor(0).setDepth(50));
@@ -353,11 +383,13 @@ export class GameScene extends Phaser.Scene {
     const big = touch.active;      // au doigt : lignes plus hautes et plus espacées
     t(big ? 130 : 220, 'Pause', 110, '#ffd23f');
     t(big ? 240 : 340, `Chrono : ${formatTime(this.timer.elapsedMs)}`, 40);
-    // Chaque ligne se touche ou se clique ; les raccourcis ne sont rappelés qu'au clavier
+    // Chaque ligne se touche ou se clique ; les raccourcis ne sont rappelés qu'au clavier, la ligne choisie qu'à la manette
     const item = (row: number, key: string, label: string, size: number, action: () => void, color?: string) => {
       const y = big ? 340 + row * 88 : 432 + row * 58;
       if (big) add(this.add.rectangle(640, y, 560, 76, 0x2a1f4d).setStrokeStyle(5, 0xa99fd6).setScrollFactor(0).setDepth(51));
-      t(y, big ? label : `${key} : ${label.toLowerCase()}`, size, color);
+      const chosen = pad.active && row === this.pauseSel;
+      this.pauseActions.push(action);
+      t(y, chosen ? `▶ ${label} ◀` : big || pad.active ? label : `${key} : ${label.toLowerCase()}`, size, chosen ? '#ffd23f' : color);
       add(this.add.rectangle(640, y, 560, big ? 82 : 52, 0xffffff, 0.001).setScrollFactor(0).setDepth(52).setInteractive({ useHandCursor: true }))
         .on('pointerdown', action);
     };

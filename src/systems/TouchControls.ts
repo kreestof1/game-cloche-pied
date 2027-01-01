@@ -90,6 +90,9 @@ class TouchControls {
     this.paint();
   }
 
+  /** Le joueur est passé à la manette : masque les boutons. */
+  dismiss() { this.setTouch(false); }
+
   private setTouch(on: boolean) {
     if (on === this.touch) return;
     this.touch = on;

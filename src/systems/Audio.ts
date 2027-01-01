@@ -53,11 +53,14 @@ function ensure(): AudioContext | null {
 }
 
 /** À appeler depuis un geste utilisateur. */
-function unlock() {
+export function unlockAudio() {
   const c = ensure();
   if (c && c.state === 'suspended') void c.resume();
   music.kick();
 }
+
+/** Vrai tant que le navigateur bloque le son : il peut exiger une touche ou un clic, la manette ne suffit pas partout. */
+export function isAudioBlocked() { return ctx?.state !== 'running'; }
 
 export function isMuted() { return muted; }
 export function toggleMute() {
@@ -68,7 +71,7 @@ export function toggleMute() {
 }
 
 export function installAudio() {
-  const gesture = () => unlock();
+  const gesture = () => unlockAudio();
   window.addEventListener('keydown', gesture);
   window.addEventListener('pointerdown', gesture);
   window.addEventListener('pointerup', gesture);   // au doigt, seul le relâchement autorise le son

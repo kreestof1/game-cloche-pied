@@ -39,8 +39,8 @@ export const zone1: LevelDef = {
     { type: 'tree', x: 70, y: 640 }, { type: 'tree', x: 960, y: 640, scale: 0.9 },
     { type: 'tree', x: 1680, y: 640 }, { type: 'tree', x: 2800, y: 460, scale: 0.85 },
     // parvis : panneaux, torches, porte d'entrée gardée par deux gargouilles
-    { type: 'sign', x: 240, y: 640, text: 'Courir\n← →  ou  Q D', touchText: 'Courir\nBoutons ← →' },
-    { type: 'sign', x: 800, y: 640, text: 'Sauter\nEspace / ↑ / Z', touchText: 'Sauter\nBouton ▲' },
+    { type: 'sign', x: 240, y: 640, text: 'Courir\n← →  ou  Q D', touchText: 'Courir\nBoutons ← →', padText: 'Courir\nStick / croix' },
+    { type: 'sign', x: 800, y: 640, text: 'Sauter\nEspace / ↑ / Z', touchText: 'Sauter\nBouton ▲', padText: 'Sauter\nBouton {saut}' },
     { type: 'statue', x: 380, y: 640 },
     { type: 'torch', x: 520, y: 640 },
     { type: 'column', x: 600, y: 640 }, { type: 'gargoyle', x: 600, y: 384 },
@@ -54,7 +54,7 @@ export const zone1: LevelDef = {
     { type: 'torch', x: 1914, y: 580 },
     { type: 'banner', x: 2000, y: 250 },
     // terrasse
-    { type: 'sign', x: 2620, y: 460, text: 'Maintiens Espace :\nsaut plus haut', touchText: 'Maintiens ▲ :\nsaut plus haut' },
+    { type: 'sign', x: 2620, y: 460, text: 'Maintiens Espace :\nsaut plus haut', touchText: 'Maintiens ▲ :\nsaut plus haut', padText: 'Maintiens {saut} :\nsaut plus haut' },
     { type: 'statue', x: 2770, y: 460 },
     { type: 'banner', x: 2540, y: 200 },
     // douves
