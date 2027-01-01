@@ -29,16 +29,18 @@ Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono 
 
 ## Contrôles
 
-| Action | Touches |
-| --- | --- |
-| Bouger | ←/→ ou Q/D |
-| Sauter | Espace, ↑ ou Z |
-| Recommencer le parcours | R |
-| Couper / rétablir le son | N |
-| Pause (reprendre : Échap, menu : M) | Échap |
-| Plein écran | F |
+| Action | Touches | Manette (Xbox) |
+| --- | --- | --- |
+| Bouger | ←/→ ou Q/D | Stick gauche ou croix |
+| Sauter | Espace, ↑ ou Z | A ou B |
+| Recommencer le parcours | R | View |
+| Couper / rétablir le son | N | menu de pause |
+| Pause (reprendre : Échap, menu : M) | Échap | Menu |
+| Plein écran | F | |
 
-Sur une corde : en l'air, appuyer sur Espace près du nœud (il s'éclaire quand il est à portée) pour la saisir ; un nouvel appui lâche avec l'élan.
+Dans les menus, A valide et B revient en arrière. Les noms des boutons affichés s'adaptent aux manettes PlayStation et Nintendo. Selon le navigateur, le son peut attendre un premier clic ou une première touche.
+
+Sur une corde : en l'air, appuyer sur Espace (A à la manette) près du nœud (il s'éclaire quand il est à portée) pour la saisir ; un nouvel appui lâche avec l'élan.
 
 ## Lancer le jeu
 

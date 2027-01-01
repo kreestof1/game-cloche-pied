@@ -7,6 +7,7 @@ import { OptionsScene } from './scenes/OptionsScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { touch } from './systems/TouchControls';
+import { pad } from './systems/Gamepad';
 import { screenMode } from './systems/ScreenMode';
 import { SIM_HZ } from './systems/RunTimer';
 
@@ -24,6 +25,8 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, fps: SIM_HZ, debug: false } },
   scene: [BootScene, MenuScene, GameScene, ResultsScene, CreditsScene, OptionsScene],
 });
+
+pad.install(game);
 
 // Debug : accès à l'instance depuis la console (ex. __game.scene.getScene('Game'))
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

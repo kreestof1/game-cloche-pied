@@ -42,7 +42,7 @@ export const zone5: LevelDef = {
     { type: 'flame', x: 5230, y: 520, period: 3000, on: 1000 },
   ],
   decor: [
-    { type: 'sign', x: 260, y: 600, text: 'La Charpente\nEspace en l\'air :\nsaisir la corde !', touchText: 'La Charpente\n▲ en l\'air :\nsaisir la corde !' },
+    { type: 'sign', x: 260, y: 600, text: 'La Charpente\nEspace en l\'air :\nsaisir la corde !', touchText: 'La Charpente\n▲ en l\'air :\nsaisir la corde !', padText: 'La Charpente\n{saut} en l\'air :\nsaisir la corde !' },
     { type: 'post', x: 420, y: 600 }, { type: 'crate', x: 560, y: 600 }, { type: 'lantern', x: 480, y: 0 },
     { type: 'candelabra', x: 120, y: 600 },
     { type: 'post', x: 1480, y: 600 }, { type: 'lantern', x: 1300, y: 0 }, { type: 'crate', x: 1250, y: 600 },

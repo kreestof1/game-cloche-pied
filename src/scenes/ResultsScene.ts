@@ -4,6 +4,7 @@ import { levels } from '../levels';
 import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '../systems/BestTime';
 import { medalFor, medalTexture } from '../systems/Medals';
 import { formatTime } from '../systems/RunTimer';
+import { pad } from '../systems/Gamepad';
 import { touch } from '../systems/TouchControls';
 import type { Recording } from '../systems/Replay';
 
@@ -97,12 +98,18 @@ export class ResultsScene extends Phaser.Scene {
     this.add.text(W / 2, top + panelH + 80, `Chutes : ${data.deaths}`, st(26)).setOrigin(0.5);
 
     // Actions : cliquables ou touchables, avec leur raccourci au clavier
-    const button = (x: number, key: string, label: string) =>
-      this.add.text(x, 686, touch.active ? label : `${key} : ${label.toLowerCase()}`, st(24)).setOrigin(0.5).setPadding(20, 14, 20, 14)
-        .setInteractive({ useHandCursor: true });
-    const again = button(W / 2 - 340, 'Entrée / Espace', 'Rejouer');
-    const watch = button(W / 2 + 20, 'V', 'Revoir la course');
-    const menu = button(W / 2 + 340, 'M', 'Menu principal');
+    const setLabels: (() => void)[] = [];
+    const button = (x: number, key: string, padKey: 'confirm' | 'watch' | 'back', label: string) => {
+      const t = this.add.text(x, 686, '', st(24)).setOrigin(0.5).setPadding(20, 14, 20, 14);
+      const setLabel = () => t.setText(touch.active ? label : `${pad.active ? pad.names[padKey] : key} : ${label.toLowerCase()}`);
+      setLabel();
+      setLabels.push(setLabel);
+      return t.setInteractive({ useHandCursor: true });
+    };
+    const again = button(W / 2 - 340, 'Entrée / Espace', 'confirm', 'Rejouer');
+    const watch = button(W / 2 + 20, 'V', 'watch', 'Revoir la course');
+    const menu = button(W / 2 + 340, 'M', 'back', 'Menu principal');
+    pad.bind(this, { device: () => setLabels.forEach(f => f()) });
 
     let leaving = false;
     const go = (key: string, replay?: Recording) => {
@@ -119,6 +126,7 @@ export class ResultsScene extends Phaser.Scene {
       kb.once('keydown-R', () => go('Game'));
       kb.once('keydown-V', () => go('Game', data.recording));
       kb.once('keydown-M', () => go('Menu'));
+      pad.bind(this, { confirm: () => go('Game'), restart: () => go('Game'), watch: () => go('Game', data.recording), back: () => go('Menu') });
       again.on('pointerdown', () => go('Game'));
       watch.on('pointerdown', () => go('Game', data.recording));
       menu.on('pointerdown', () => go('Menu'));
