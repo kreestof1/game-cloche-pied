@@ -5,6 +5,7 @@ import { getBestTime, getBestZoneTime, saveBestTime, saveBestZoneTime } from '..
 import { medalFor, medalTexture } from '../systems/Medals';
 import { formatTime } from '../systems/RunTimer';
 import { pad } from '../systems/Gamepad';
+import { bindings } from '../systems/KeyBindings';
 import { touch } from '../systems/TouchControls';
 import type { Recording } from '../systems/Replay';
 
@@ -123,7 +124,7 @@ export class ResultsScene extends Phaser.Scene {
     this.time.delayedCall(600, () => {   // évite de sauter l'écran avec un appui encore en cours
       kb.once('keydown-ENTER', () => go('Game'));
       kb.once('keydown-SPACE', () => go('Game'));
-      kb.once('keydown-R', () => go('Game'));
+      for (const code of bindings.codes('restart')) kb.addKey(code).once('down', () => go('Game'));
       kb.once('keydown-V', () => go('Game', data.recording));
       kb.once('keydown-M', () => go('Menu'));
       pad.bind(this, { confirm: () => go('Game'), restart: () => go('Game'), watch: () => go('Game', data.recording), back: () => go('Menu') });

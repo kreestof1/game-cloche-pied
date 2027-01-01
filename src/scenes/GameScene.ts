@@ -17,6 +17,7 @@ import { Splits } from '../systems/Splits';
 import { countStep, type Step } from '../systems/Stats';
 import { screenMode } from '../systems/ScreenMode';
 import { pad } from '../systems/Gamepad';
+import { ESCAPE, bindings, type Action } from '../systems/KeyBindings';
 import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
 
@@ -53,7 +54,7 @@ export class GameScene extends Phaser.Scene {
   private scenery!: Scenery;
   private player!: Player;
   private timer = new RunTimer();
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private keys!: Record<Action | 'menu' | 'again', Phaser.Input.Keyboard.Key[]>;
   private hud!: Phaser.GameObjects.Text;
   private deaths = 0;
   private simMs = 0;
@@ -210,7 +211,14 @@ export class GameScene extends Phaser.Scene {
       lost: () => { if (!this.paused) onEsc(); },       // manette débranchée ou à plat : la course attend
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { kb.off('keydown-ESC', onEsc); touch.show('hidden'); });
-    this.keys = kb.addKeys('LEFT,RIGHT,UP,SPACE,Q,A,D,Z,W,R,ENTER,ESC,M') as Record<string, Phaser.Input.Keyboard.Key>;
+    const { ENTER, SPACE, M } = Phaser.Input.Keyboard.KeyCodes;
+    const keys = (codes: number[]) => codes.map(c => kb.addKey(c));
+    const action = (a: Action) => keys(bindings.codes(a));
+    this.keys = {
+      left: action('left'), right: action('right'), jump: action('jump'), restart: action('restart'), pause: action('pause'),
+      mute: action('mute'), fullscreen: action('fullscreen'), menu: keys([M]), again: keys([ENTER, SPACE]),
+    };
+    for (const k of this.keys.pause) if (k.keyCode !== ESCAPE) k.on('down', onEsc);   // Échap reste toujours branché ci-dessus
 
     const style = { fontFamily: FONT, fontSize: '40px', color: '#fff', stroke: '#2a1f4d', strokeThickness: 8 };
     const small = { ...style, fontSize: '22px', strokeThickness: 5 };
@@ -223,7 +231,7 @@ export class GameScene extends Phaser.Scene {
     const help = this.add.text(1256, 16, '', { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
     const setHelp = () => help.setText(touch.active ? '' : pad.active
       ? `Stick ou croix : bouger · ${pad.names.confirm} : sauter · ${pad.names.restart} : recommencer · ${pad.names.pause} : pause`
-      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · Échap : pause · F : plein écran · N : son');
+      : `${bindings.moveText} : bouger · ${bindings.jumpText} : sauter · ${bindings.name('restart')} : recommencer · ${bindings.name('pause')} : pause · ${bindings.name('fullscreen')} : plein écran · ${bindings.name('mute')} : son`);
     setHelp();
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
@@ -235,29 +243,31 @@ export class GameScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     const k = this.keys;
+    // Toutes les touches sont lues : un appui laissé de côté compterait à l'image suivante
+    const justDown = (list: Phaser.Input.Keyboard.Key[]) => list.filter(x => Phaser.Input.Keyboard.JustDown(x)).length > 0;
+    const isDown = (list: Phaser.Input.Keyboard.Key[]) => list.some(x => x.isDown);
     if (this.paused) {
-      if (Phaser.Input.Keyboard.JustDown(k.R)) this.leavePause('restart');
-      else if (Phaser.Input.Keyboard.JustDown(k.M)) this.leavePause('menu');
+      if (justDown(k.restart)) this.leavePause('restart');
+      else if (justDown(k.menu)) this.leavePause('menu');
       return;
     }
-    if (Phaser.Input.Keyboard.JustDown(k.R)) { this.restartRun(); return; }
+    if (justDown(k.restart)) { this.restartRun(); return; }
     if (this.transitioning) return;
 
     if (this.timer.state === 'finished') {
-      if (Phaser.Input.Keyboard.JustDown(k.ENTER) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.restartRun();
+      if (justDown(k.again)) this.restartRun();
       return;
     }
 
     if (screenMode.rotatePrompt) { this.setPaused(true); return; }   // appareil en portrait : la course attend
 
-    const jumpKeys = [k.SPACE, k.UP, k.Z, k.W];
-    if (jumpKeys.some(x => Phaser.Input.Keyboard.JustDown(x))) this.jumpLatch = true;
+    if (justDown(k.jump)) this.jumpLatch = true;
     if (touch.takeJumpPress()) this.jumpLatch = true;
     if (pad.takeJumpPress()) this.jumpLatch = true;
     const held = {
-      left: k.LEFT.isDown || k.Q.isDown || k.A.isDown || touch.left || pad.left,
-      right: k.RIGHT.isDown || k.D.isDown || touch.right || pad.right,
-      jumpHeld: jumpKeys.some(x => x.isDown) || touch.jumpHeld || pad.jumpHeld,
+      left: isDown(k.left) || touch.left || pad.left,
+      right: isDown(k.right) || touch.right || pad.right,
+      jumpHeld: isDown(k.jump) || touch.jumpHeld || pad.jumpHeld,
     };
 
     // Pas fixes de 1/60 s : 0, 1 ou plusieurs pas selon le temps écoulé depuis l'image précédente
@@ -393,10 +403,10 @@ export class GameScene extends Phaser.Scene {
       add(this.add.rectangle(640, y, 560, big ? 82 : 52, 0xffffff, 0.001).setScrollFactor(0).setDepth(52).setInteractive({ useHandCursor: true }))
         .on('pointerdown', action);
     };
-    item(0, 'Échap', 'Reprendre', 34, () => this.setPaused(false));
-    item(1, 'R', 'Recommencer la course', 34, () => this.leavePause('restart'));
+    item(0, bindings.name('pause'), 'Reprendre', 34, () => this.setPaused(false));
+    item(1, bindings.name('restart'), 'Recommencer la course', 34, () => this.leavePause('restart'));
     item(2, 'M', 'Menu principal', 34, () => this.leavePause('menu'));
-    item(3, 'N', 'Couper / rétablir le son', 26, () => { toggleMute(); }, '#d9d2f0');
+    item(3, bindings.name('mute'), 'Couper / rétablir le son', 26, () => { toggleMute(); }, '#d9d2f0');
   }
 
   private leavePause(to: 'restart' | 'menu') {

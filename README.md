@@ -21,7 +21,7 @@ Six zones enchaînées avec un chrono continu. Le record porte sur le parcours c
 5. **La Charpente** : cordes à saisir, balançoires, poutres qui cèdent.
 6. **Le Clocher** : ascension verticale, cloches oscillantes, bourrasques.
 
-Le menu « Options » règle les volumes (musique, effets), coupe le son et efface les records.
+Le menu « Options » règle les volumes (musique, effets), coupe le son, change les touches du clavier et efface les records.
 
 Depuis le menu, « Choisir une zone » permet de s'entraîner sur une zone (sans record) ; la zone 1 lance la course complète.
 
@@ -37,6 +37,8 @@ Mourir ramène instantanément au dernier checkpoint (les cloches) et le chrono 
 | Couper / rétablir le son | N | menu de pause |
 | Pause (reprendre : Échap, menu : M) | Échap | Menu |
 | Plein écran | F | |
+
+Ces touches par défaut se changent dans Options → « Touches du clavier ». Échap met toujours en pause, et les menus gardent leurs touches fixes.
 
 Dans les menus, A valide et B revient en arrière. Les noms des boutons affichés s'adaptent aux manettes PlayStation et Nintendo. Selon le navigateur, le son peut attendre un premier clic ou une première touche.
 
@@ -55,7 +57,7 @@ Autres commandes :
 
 - `npm run build` : typecheck et build de production dans `dist/`
 - `npm run typecheck` : vérification TypeScript seule
-- `npm test` : rejoue une course de référence par zone et vérifie le chrono au pas près, puis teste la manette (Chrome doit être installé)
+- `npm test` : rejoue une course de référence par zone et vérifie le chrono au pas près, puis teste la manette et le choix des touches (Chrome doit être installé)
 - `npm run test:record` : régénère les courses de référence après un changement voulu du gameplay
 
 ## Outils de dev
