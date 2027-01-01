@@ -40,6 +40,8 @@ export class CreditsScene extends Phaser.Scene {
       this.tweens.add({ targets: [a, b], alpha: 1, delay: 250 + i * 160, duration: 300 });
     });
 
+    this.add.text(W / 2, 560, 'Mesure d’audience anonyme : seul le nombre de passages à chaque étape est compté,\nsans cookie ni identifiant.',
+      { ...st(18), align: 'center' }).setOrigin(0.5);
     this.add.text(W / 2, 622, 'Merci d’avoir joué !', st(28, '#ffd23f')).setOrigin(0.5);
     const hint = this.add.text(W / 2, 690, touch.active ? 'Touche l’écran pour revenir' : 'Échap / Entrée : retour', st(20)).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 });

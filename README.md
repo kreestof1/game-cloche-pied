@@ -63,6 +63,14 @@ Autres commandes :
 
 Le jeu est hébergé sur Azure Static Web Apps (https://clochepied.jalex.fr). Chaque push sur `master` le redéploie via GitHub Actions (`.github/workflows/azure-static-web-apps.yml`). Les ressources Azure se créent avec `deploy/azure-setup.ps1` ; le DNS est chez Cloudflare, en mode « DNS only » (sans proxy).
 
+## Mesure d'audience
+
+Le jeu compte, sans cookie ni identifiant, combien de sessions atteignent chaque étape d'une course complète (départ, cloches, zones, arrivée). L'API (`api/`) ne garde qu'un total par jour et par étape dans une table Azure. L'entraînement, les rediffusions, le développement local et les préversions des PR ne comptent pas.
+
+- Mise en place, une seule fois : `deploy/azure-stats.ps1`
+- Lecture (après `az login` et `npm install --prefix api`) : `npm run stats`, ou `npm run stats -- 7` pour les 7 derniers jours
+- Tests : `npm test --prefix api`
+
 ## Technique
 
 TypeScript, Phaser 3 (Arcade Physics) et Vite. Il n'y a aucune image : toutes les textures sont dessinées par code (`src/art/textures.ts`) et le son est synthétisé (`src/systems/Audio.ts`). Les niveaux sont décrits en données dans `src/levels/`.
