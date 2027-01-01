@@ -14,6 +14,7 @@ import { getBestTime } from '../systems/BestTime';
 import { InputPlayer, InputRecorder, SIM_VERSION, type Recording } from '../systems/Replay';
 import { Ghost, GhostRecorder, isGhostEnabled, loadGhost, saveGhost, type Marks } from '../systems/Ghost';
 import { Splits } from '../systems/Splits';
+import { countStep, type Step } from '../systems/Stats';
 import { screenMode } from '../systems/ScreenMode';
 import { touch } from '../systems/TouchControls';
 import type { ResultsData } from './ResultsScene';
@@ -173,6 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.hazards = new Hazards(this, L);
     this.checkpoints = new Checkpoints(this, L, i => {
       sfx('checkpoint');
+      this.count(`z${this.levelIndex + 1}-bell${i + 1}`);
       this.toast('Checkpoint !', this.liveSplits?.pass(i, this.timer.ticks - this.zoneStartTicks) ?? null);
     });
     this.physics.add.overlap(this.player, goal, () => this.finish());
@@ -203,7 +205,11 @@ export class GameScene extends Phaser.Scene {
       { ...style, fontSize: '16px', strokeThickness: 4 }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
 
     this.zoneTitle(`Zone ${this.levelIndex + 1}`, L.name);
+    if (this.levelIndex > 0) this.count(`zone${this.levelIndex + 1}`);
   }
+
+  /** Mesure d'audience : courses complètes seulement, ni entraînement ni rediffusion. */
+  private count(step: Step) { if (!this.practice && !this.replay) countStep(step); }
 
   update(_t: number, dt: number) {
     const k = this.keys;
@@ -256,7 +262,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.singleStep();
     if (this.transitioning) return;           // arrivée touchée pendant ce pas
 
-    if (input.left || input.right || input.jumpPressed) this.timer.start();
+    if (this.timer.state === 'idle' && (input.left || input.right || input.jumpPressed)) {
+      this.timer.start();
+      this.count('start');
+    }
     this.timer.tick();
     this.simMs += STEP_MS;
     for (const m of this.movers) m.update(this.simMs, STEP_MS);
@@ -407,6 +416,7 @@ export class GameScene extends Phaser.Scene {
 
     this.timer.stop();
     this.transitioning = true;
+    this.count('finish');
     sfx('finish');
     const recording: Recording = { v: SIM_VERSION, firstLevel: this.firstLevel, zones: inputLogs, ticks: this.timer.ticks, deaths: this.deaths };
     if (this.replay && this.replay.ticks !== recording.ticks) console.warn(`Rediffusion divergente : ${recording.ticks} pas au lieu de ${this.replay.ticks}`);
