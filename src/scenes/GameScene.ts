@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Player, type PlayerInput } from '../entities/Player';
+import { Enemies } from '../entities/Enemies';
 import { levels } from '../levels';
 import type { LevelDef } from '../levels/types';
 import { Scenery, buildDecor } from '../systems/Scenery';
@@ -59,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private deaths = 0;
   private simMs = 0;
   private hazards!: Hazards;
+  private enemies!: Enemies;
   private checkpoints!: Checkpoints;
   private movers: MovingPlatform[] = [];
   private ledges: CrumblingLedge[] = [];
@@ -176,6 +178,7 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.movers) this.physics.add.collider(this.player, m.image);
     this.ropes = new Ropes(this, L);
     this.hazards = new Hazards(this, L);
+    this.enemies = new Enemies(this, L);
     this.checkpoints = new Checkpoints(this, L, i => {
       sfx('checkpoint');
       this.count(`z${this.levelIndex + 1}-bell${i + 1}`);
@@ -305,6 +308,7 @@ export class GameScene extends Phaser.Scene {
     for (const l of this.ledges) l.update();
     this.phases.update(this.simMs);
     this.hazards.update(this.simMs);
+    this.enemies.update(this.simMs, this.player.x, this.player.y);
     // suspendu à une corde : le joueur suit le nœud, sinon contrôles normaux
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const wasGrounded = this.wasGrounded, fallV = this.lastVy, wasRoped = this.ropes.attached;
@@ -319,7 +323,7 @@ export class GameScene extends Phaser.Scene {
     this.checkpoints.update(this.player.x, this.player.y);
 
     // chute mortelle : sous le bas du niveau, ou trop loin sous le dernier checkpoint (tours hautes)
-    if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(body)) this.die();
+    if (this.player.y > Math.min(this.deathY, this.checkpoints.respawn.y + FALL_LIMIT) || this.hazards.kills(body) || this.enemies.kills(body)) this.die();
     if (this.timer.state === 'running') this.ghostRecorder.push(this.player.x, this.player.y);
   }
 

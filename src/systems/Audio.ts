@@ -130,6 +130,7 @@ const SFX = {
   checkpoint: () => { bell(784, 0.22); bell(1175, 0.16, 0.12); },
   crumble: () => { noise(0.35, 0.4, 500, 0.5, 0, 'lowpass', 120); noise(0.2, 0.25, 180, 1, 0.05, 'lowpass'); },
   shatter: () => { noise(0.3, 0.3, 5200, 1.5, 0, 'highpass', 2500); tone({ type: 'triangle', f: 2400, f2: 1200, dur: 0.18, vol: 0.1 }); },
+  spit: () => { noise(0.16, 0.2, 420, 1.2, 0, 'bandpass', 1100); tone({ type: 'triangle', f: 190, f2: 90, dur: 0.14, vol: 0.14 }); },
   grab: () => { tone({ type: 'triangle', f: 330, f2: 500, dur: 0.1, vol: 0.2 }); noise(0.08, 0.12, 2000, 1); },
   release: () => { noise(0.22, 0.2, 600, 1, 0, 'bandpass', 2400); },
   zoneClear: () => { [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'square', f, dur: 0.22, vol: 0.14, at: i * 0.09 })); },

@@ -68,6 +68,13 @@ export const zone6: LevelDef = {
     { type: 'flame', x: 840, y: 470, period: 3000, on: 1000 },
     { type: 'spikes', x: 930, y: 470, w: 64 },
   ],
+  enemies: [
+    { type: 'gargoyle', x: 1178, y: 2330, toX: 804, toY: 2350, flight: 1200, period: 2800 },              // vers la marche en bois
+    { type: 'imp', x: 290, y: 2200, range: 130, speed: 70 },                                            // palier 1
+    { type: 'stone', x: 380, y: 1132, floor: 1640, reach: 170 },                                        // sous le beffroi
+    { type: 'gargoyle', x: 1178, y: 800, toX: 590, toY: 1100, flight: 1600, period: 3200, offset: 800 }, // vers le bord du palier 4
+    { type: 'gargoyle', x: 102, y: 490, toX: 345, toY: 610, flight: 1100, period: 3000 },                // palier 5
+  ],
   decor: [
     { type: 'sign', x: 330, y: 2800, text: 'Le Clocher\nMonte jusqu\'au sommet !' },
     { type: 'torch', x: 100, y: 2800 }, { type: 'torch', x: 1130, y: 2800 },

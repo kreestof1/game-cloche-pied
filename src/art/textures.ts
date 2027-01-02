@@ -158,13 +158,30 @@ export function generateTextures(scene: Phaser.Scene) {
     for (const x of [27, 35]) g.lineBetween(x, 30, x, 232);
     rect(g, STONE, 4, 6, 48, 22); rect(g, STONE, 4, 236, 48, 20);
   });
-  make(scene, 'gargoyle', 64, 68, g => {
+  for (const open of [false, true]) make(scene, open ? 'gargoyleOpen' : 'gargoyle', 64, 68, g => {
     union(g, 0x9a97b0, [{ c: [32, 48, 20] }, { c: [32, 30, 14] },
       { p: [[20, 22], [16, 9], [27, 18]] }, { p: [[44, 22], [48, 9], [37, 18]] },
       { p: [[14, 42], [5, 30], [6, 58]] }, { p: [[50, 42], [59, 30], [58, 58]] }]);
-    circle(g, GOLD, 26, 28, 3.5, 1); circle(g, GOLD, 38, 28, 3.5, 1);
+    circle(g, open ? RED : GOLD, 26, 28, 3.5, 1); circle(g, open ? RED : GOLD, 38, 28, 3.5, 1);
     g.fillStyle(OUT, 1).fillCircle(27, 29, 1.5).fillCircle(39, 29, 1.5);
-    g.lineStyle(2, OUT, 1).lineBetween(27, 37, 37, 37);
+    if (open) g.fillStyle(OUT, 1).fillEllipse(32, 39, 14, 11);
+    else g.lineStyle(2, OUT, 1).lineBetween(27, 37, 37, 37);
+  });
+  make(scene, 'stoneBall', 34, 34, g => {
+    circle(g, 0xffb347, 17, 17, 13);     // boulet incandescent : bien visible de nuit
+    g.fillStyle(0xfff2b0, 1).fillCircle(12, 12, 4);
+    g.lineStyle(2, OUT, 1).lineBetween(18, 20, 24, 15).lineBetween(18, 20, 20, 26);
+  });
+  make(scene, 'looseStone', 54, 48, g => {
+    poly(g, STONE_SHADE, [[4, 2], [50, 2], [47, 30], [36, 44], [18, 44], [7, 30]]);
+    g.fillStyle(STONE_LIGHT, 1).fillRect(9, 6, 30, 5);
+    g.lineStyle(3, OUT, 1).lineBetween(28, 4, 23, 17).lineBetween(23, 17, 32, 26).lineBetween(32, 26, 27, 38);
+  });
+  make(scene, 'imp', 50, 44, g => {          // petite gargouille à pattes, tournée vers la droite
+    rect(g, 0x7d7a96, 13, 32, 8, 9, 3); rect(g, 0x7d7a96, 28, 32, 8, 9, 3);
+    union(g, 0x9a97b0, [{ c: [25, 24, 12] }, { p: [[17, 16], [13, 5], [24, 13]] }, { p: [[33, 16], [37, 5], [27, 13]] }, { p: [[14, 22], [4, 15], [8, 30]] }]);
+    circle(g, RED, 25, 21, 3, 1); circle(g, RED, 34, 21, 3, 1);
+    g.fillStyle(0xffffff, 1).fillTriangle(25, 29, 29, 29, 27, 34).fillTriangle(30, 29, 34, 29, 32, 34);
   });
   make(scene, 'statue', 80, 190, g => {
     rect(g, STONE, 8, 146, 64, 40);

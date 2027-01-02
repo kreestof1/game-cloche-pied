@@ -54,6 +54,9 @@ export const zone3: LevelDef = {
     { type: 'flame', x: 4120, y: 440, period: 3000, on: 1000 },
     { type: 'spikes', x: 5560, y: 460, w: 64 },
   ],
+  enemies: [
+    { type: 'imp', x: 3020, y: 440, range: 120, speed: 70 },
+  ],
   decor: [
     { type: 'sign', x: 240, y: 600, text: 'Les Vitraux\nSuis la lumière !' },
     { type: 'column', x: 420, y: 600, scale: 1.3 }, { type: 'column', x: 640, y: 600, scale: 1.3 },

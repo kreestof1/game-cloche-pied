@@ -42,6 +42,9 @@ export const zone2: LevelDef = {
     { type: 'flame', x: 4960, y: 460, period: 3000, on: 1100 },
     { type: 'flame', x: 5100, y: 460, period: 3000, on: 1100, offset: 1500 },
   ],
+  enemies: [
+    { type: 'stone', x: 600, y: 0, floor: 640, reach: 240 },
+  ],
   decor: [
     // entrée
     { type: 'column', x: 330, y: 640, scale: 1.4 }, { type: 'column', x: 640, y: 640, scale: 1.4 },
