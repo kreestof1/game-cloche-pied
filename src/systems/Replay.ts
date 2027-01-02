@@ -4,7 +4,7 @@ import type { PlayerInput } from '../entities/Player';
  * Version de la simulation. À incrémenter dès qu'un changement modifie le déroulé d'une course à entrées égales
  * (réglages `PLAYER`, physique, pièges, plateformes d'un niveau…) : les anciens enregistrements deviennent illisibles.
  */
-export const SIM_VERSION = 3;
+export const SIM_VERSION = 4;
 
 /** Course enregistrée, sérialisable en JSON : les entrées de chaque pas suffisent à la rejouer à l'identique. */
 export interface Recording {

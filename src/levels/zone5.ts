@@ -41,6 +41,10 @@ export const zone5: LevelDef = {
     { type: 'spikes', x: 5060, y: 520, w: 64 },
     { type: 'flame', x: 5230, y: 520, period: 3000, on: 1000 },
   ],
+  enemies: [
+    { type: 'imp', x: 1310, y: 600, range: 140, speed: 80 },
+    { type: 'stone', x: 2560, y: 0, floor: 520, reach: 220 },
+  ],
   decor: [
     { type: 'sign', x: 260, y: 600, text: 'La Charpente\n{saut} en l\'air :\nsaisir la corde !', touchText: 'La Charpente\n▲ en l\'air :\nsaisir la corde !', padText: 'La Charpente\n{saut} en l\'air :\nsaisir la corde !' },
     { type: 'post', x: 420, y: 600 }, { type: 'crate', x: 560, y: 600 }, { type: 'lantern', x: 480, y: 0 },

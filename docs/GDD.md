@@ -9,13 +9,14 @@ Course de plateforme contre la montre à travers une cathédrale, du porche jusq
 3. **Vitraux** ✔ — plateformes de verre colorées selon un cycle de lumière (rouge/bleu/or), vitres qui se brisent, ascension.
 4. **Orgues** ✔ — tuyaux qui soufflent (colonnes d'air), notes de musique à sauter, plateformes mobiles.
 5. **Charpente** ✔ — cordes à balancer, balançoires suspendues, poutres qui cèdent.
-6. **Clocher** — cloches oscillantes, ascension finale, gargouilles.
+6. **Clocher** — cloches oscillantes, ascension finale, gargouilles ✔.
 
 ## Mécaniques à prototyper
 - Course, saut variable, coyote time, saut mural
 - Plateformes mobiles / qui s'effondrent, pièges, ennemis simples
 - Checkpoints (cloches), mort = retour rapide (respawn instantané) ✔
-- Pièges ✔ : piques, boule pendulaire, corniches fragiles ; jets de flamme ✔ ; à venir : pierres qui chutent, vitraux qui se brisent
+- Pièges ✔ : piques, boule pendulaire, corniches fragiles ; jets de flamme ✔ ; vitraux qui se brisent ✔
+- Ennemis ✔ (v1) : gargouille qui crache des boulets, pierre descellée qui tombe à l'approche, gargouillon en patrouille
 - Chrono visible, temps par section, meilleur temps sauvegardé (localStorage), fantôme (plus tard)
 
 ## Feuille de route

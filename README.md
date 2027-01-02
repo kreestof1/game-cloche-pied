@@ -19,7 +19,7 @@ Six zones enchaînées avec un chrono continu. Le record porte sur le parcours c
 3. **Les Vitraux** : plateformes de verre selon la couleur éclairée (rouge, bleu, or), vitres qui se brisent.
 4. **Les Orgues** : colonnes d'air et notes de musique à sauter.
 5. **La Charpente** : cordes à saisir, balançoires, poutres qui cèdent.
-6. **Le Clocher** : ascension verticale, cloches oscillantes, bourrasques.
+6. **Le Clocher** : ascension verticale, cloches oscillantes, bourrasques, gargouilles qui crachent des boulets.
 
 Le menu « Options » règle les volumes (musique, effets), coupe le son, change les touches du clavier et efface les records.
 

@@ -41,6 +41,15 @@ export type HazardDef =
   | { type: 'flame'; x: number; y: number; period: number; on: number; offset?: number }  // jet de flamme périodique (avertissement 450 ms avant)
   | { type: 'pendulum'; x: number; y: number; length: number; amplitude: number; period: number; phase?: number };
 
+/** Ennemis mortels au contact (voir `entities/Enemies.ts`). */
+export type EnemyDef =
+  /** Gargouille perchée en (x, y = pied) : crache un boulet en cloche qui retombe en (toX, toY = sol) après `flight` ms (< period). */
+  | { type: 'gargoyle'; x: number; y: number; toX: number; toY: number; flight: number; period: number; offset?: number }
+  /** Pierre descellée : tremble puis tombe quand le joueur passe à moins de `reach` px. (x, y) = milieu du haut ; `floor` = sol. Revient ensuite. */
+  | { type: 'stone'; x: number; y: number; floor: number; reach: number }
+  /** Gargouillon : va-et-vient sur le sol `y`, de x à x + range, à `speed` px/s. */
+  | { type: 'imp'; x: number; y: number; range: number; speed: number };
+
 /** Corde à saisir (Espace/↑ en l'air près du nœud), qui oscille ; saut pour lâcher avec l'élan. (x, y) = point d'attache. */
 export interface RopeDef { x: number; y: number; length: number; amplitude: number; period: number; phase?: number }
 
@@ -67,5 +76,6 @@ export interface LevelDef {
   checkpoints: CheckpointDef[];
   ropes?: RopeDef[];
   hazards: HazardDef[];
+  enemies?: EnemyDef[];
   decor: DecorDef[];
 }

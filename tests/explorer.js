@@ -25,6 +25,7 @@ function snapshot(s) {
   const { coyote, buffer, jumping } = s.player, { simMs, deaths, wasGrounded, lastVy } = s;
   const { current, released, blockedUntil, lastJumpMs, needRelease } = s.ropes;
   const { index, spawn } = s.checkpoints, { state, ticks } = s.timer;
+  const stones = s.enemies.stones.map(e => [e, e.startedAt, e.falling]);
   const ledges = s.ledges.map(l => [l, l.state, l.nextAt, l.tile.body.enable]);
   return () => {
     for (const r of restores) r();
@@ -34,6 +35,7 @@ function snapshot(s) {
     Object.assign(s.checkpoints, { index, spawn });
     Object.assign(s.timer, { state, ticks });
     for (const [l, st, at, on] of ledges) { l.state = st; l.nextAt = at; l.tile.body.enable = on; }
+    for (const [e, at, falling] of stones) { e.startedAt = at; e.falling = falling; }
     s.phases.update(simMs);
   };
 }
