@@ -20,7 +20,7 @@ export type DecorType =
 /** Élément de décor (non collidable). x = centre ; y = point de contact au sol (haut pour `banner`). */
 export interface DecorDef {
   type: DecorType; x: number; y: number;
-  text?: string;    // pour `sign`
+  text?: string;    // pour `sign` ; {bouger}, {sauts} et {saut} = touches choisies (toutes, ou la principale)
   touchText?: string; // pour `sign` : texte affiché à la place sur écran tactile
   padText?: string;   // idem à la manette ; {saut} = nom du bouton de saut
   front?: boolean;  // dessiné devant le joueur

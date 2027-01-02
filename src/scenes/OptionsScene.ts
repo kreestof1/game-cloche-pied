@@ -8,12 +8,13 @@ const FONT = 'system-ui, "Segoe UI", sans-serif';
 const W = 1280;
 const RECORD_PREFIX = 'cathedral-run:';   // records du parcours et des zones (voir BestTime)
 
-type Row = { id: 'music' | 'sfx' | 'mute' | 'ghost' | 'reset' | 'back'; label: string };
+type Row = { id: 'music' | 'sfx' | 'mute' | 'ghost' | 'keys' | 'reset' | 'back'; label: string };
 const ROWS: Row[] = [
   { id: 'music', label: 'Musique' },
   { id: 'sfx', label: 'Effets sonores' },
   { id: 'mute', label: 'Son' },
   { id: 'ghost', label: 'Fantôme du meilleur temps' },
+  { id: 'keys', label: 'Touches du clavier' },
   { id: 'reset', label: 'Effacer les records' },
   { id: 'back', label: 'Retour' },
 ];
@@ -104,25 +105,26 @@ export class OptionsScene extends Phaser.Scene {
         sfx('death');
       }
     } else if (id === 'back') this.back();
+    else if (id === 'keys') this.back('Controls');
     else this.adjust(1);
     this.render();
   }
 
   private cancelReset() { this.confirmReset = false; this.resetDone = false; this.resetTimer?.remove(); }
 
-  private back() {
+  private back(to = 'Menu') {
     if (this.leaving) return;
     this.leaving = true;
     sfx('select');
     this.cameras.main.fadeOut(200, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Menu'));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(to));
   }
 
   private render() {
     for (const o of this.dyn) o.destroy();
     this.dyn = [];
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.dyn.push(o); return o; };
-    const top = 190, rowH = 72;
+    const top = 168, rowH = 66;
     add(this.add.rectangle(W / 2, top + (ROWS.length * rowH) / 2 - 10, 860, ROWS.length * rowH + 20, 0x2a1f4d, 0.92).setStrokeStyle(6, 0xffd23f));
 
     ROWS.forEach((row, i) => {

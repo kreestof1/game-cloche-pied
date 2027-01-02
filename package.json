@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-concurrency=1 tests/replay.test.mjs tests/gamepad.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/replay.test.mjs tests/gamepad.test.mjs tests/keys.test.mjs",
     "test:record": "node tests/record.mjs",
     "stats": "node api/stats.js"
   },

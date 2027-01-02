@@ -1,8 +1,9 @@
 /**
- * Écran : plein écran (bouton ou touche F) et invitation à tourner l'appareil quand on joue au doigt en portrait.
+ * Écran : plein écran (bouton ou touche, F par défaut) et invitation à tourner l'appareil quand on joue au doigt en portrait.
  * L'affichage suit les classes posées sur `body` (voir index.html). Le plein écran porte sur toute la page, et non sur
  * le seul canevas (`scale.startFullscreen` de Phaser), sinon les boutons tactiles disparaîtraient.
  */
+import { bindings } from './KeyBindings';
 import { touch } from './TouchControls';
 
 // Safari (anciens iPad) n'expose que les versions préfixées ; l'iPhone peut n'en proposer aucune
@@ -54,7 +55,7 @@ class ScreenMode {
       document.body.classList.add('portrait-ok');
     });
     window.addEventListener('keydown', e => {
-      if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.toggleFullscreen();
+      if (bindings.matches('fullscreen', e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.toggleFullscreen();
     });
 
     const paint = () => {

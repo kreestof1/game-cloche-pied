@@ -3,8 +3,9 @@
  * - `sfx(name)` : effets sonores courts
  * - `music.play(theme)` : boucle musicale procédurale (déterministe) par thème de zone
  * Le contexte audio démarre au premier appui clavier / clic (politique d'autoplay des navigateurs).
- * Touche N : coupe / rétablit le son (mémorisé).
+ * Touche N (modifiable) : coupe / rétablit le son (mémorisé).
  */
+import { bindings } from './KeyBindings';
 
 const MUTE_KEY = 'cloche-pied:muted';
 
@@ -75,7 +76,7 @@ export function installAudio() {
   window.addEventListener('keydown', gesture);
   window.addEventListener('pointerdown', gesture);
   window.addEventListener('pointerup', gesture);   // au doigt, seul le relâchement autorise le son
-  window.addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) toggleMute(); });
+  window.addEventListener('keydown', e => { if (bindings.matches('mute', e) && !e.repeat) toggleMute(); });
 }
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);

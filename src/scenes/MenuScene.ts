@@ -4,6 +4,7 @@ import { isAudioBlocked, music, sfx } from '../systems/Audio';
 import { getBestTime, getBestZoneTime } from '../systems/BestTime';
 import { MEDAL_NAMES, medalFor, medalTexture, nextMedal } from '../systems/Medals';
 import { pad } from '../systems/Gamepad';
+import { bindings } from '../systems/KeyBindings';
 import { touch } from '../systems/TouchControls';
 import { formatTime } from '../systems/RunTimer';
 
@@ -113,7 +114,7 @@ export class MenuScene extends Phaser.Scene {
         : `Stick ou croix : bouger · ${b.confirm} : sauter · ${b.restart} : recommencer · ${b.pause} : pause`)
         + (isAudioBlocked() ? ' · Un clic ou une touche active le son' : '')
       : zones ? '↑/↓ : choisir · Entrée : jouer · Échap : retour'
-      : '←/→ ou Q/D : bouger · Espace/↑/Z : sauter · R : recommencer · F : plein écran · N : son');
+      : `${bindings.moveText} : bouger · ${bindings.jumpText} : sauter · ${bindings.name('restart')} : recommencer · ${bindings.name('fullscreen')} : plein écran · ${bindings.name('mute')} : son`);
   }
 
   private render() {
